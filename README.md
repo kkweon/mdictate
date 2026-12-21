@@ -6,7 +6,7 @@ The app's own screens are in English or Korean, following your OS language.
 
 | Listening (while you speak) | Transcribing (while Gemini works) |
 |---|---|
-| ![Listening: red dot and a level meter next to the text cursor](docs/images/badge_recording.png) | ![Transcribing: a spinner next to the text cursor](docs/images/badge_transcribing.png) |
+| ![Listening: red dot and a level meter next to the text cursor](docs/images/badge-listening.png) | ![Transcribing: a spinner next to the text cursor](docs/images/badge-transcribing.png) |
 
 A small badge next to the mouse cursor shows whether mdictate is listening or transcribing.
 It never takes clicks or keyboard focus away from the window you are typing in.
