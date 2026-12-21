@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.4.1 (2026-12-21)
+
+### Bug Fixes
+
+- **i18n**: Make the Chinese text read naturally
+  ([`e5e1126`](https://github.com/kkweon/mdictate/commit/e5e1126fe949d3a9c715557b50ab7e54c7e68778))
+
+
 ## v0.4.0 (2026-12-21)
 
 ### Continuous Integration
