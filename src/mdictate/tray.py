@@ -59,7 +59,7 @@ class Tray:
         self._update_version = ""
         self.on_update = None  # set by the app: apply a downloaded update and restart
         menu = pystray.Menu(
-            pystray.MenuItem(lambda _item: f"Gemini Dictation · {TITLES[self._state]}", None, enabled=False),
+            pystray.MenuItem(lambda _item: f"mdictate · {TITLES[self._state]}", None, enabled=False),
             pystray.MenuItem(lambda _item: self._summary, None, enabled=False),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
@@ -71,10 +71,10 @@ class Tray:
             pystray.MenuItem("로그 보기", lambda: _open_file(self._log_file)),
             pystray.MenuItem("종료", self._quit),
         )
-        self.icon = pystray.Icon("gemini-dictation", _icon_image(state), self._title(), menu)
+        self.icon = pystray.Icon("mdictate", _icon_image(state), self._title(), menu)
 
     def _title(self) -> str:
-        return f"Gemini Dictation — {TITLES[self._state]}"
+        return f"mdictate — {TITLES[self._state]}"
 
     def set_state(self, state: str) -> None:
         if state == self._state:
@@ -87,7 +87,7 @@ class Tray:
         self._update_version = version
         try:
             self.icon.update_menu()
-            self.icon.notify(f"새 버전 {version}을 받았습니다. 다음에 켤 때 적용됩니다.", "Gemini Dictation")
+            self.icon.notify(f"새 버전 {version}을 받았습니다. 다음에 켤 때 적용됩니다.", "mdictate")
         except Exception:
             pass
 

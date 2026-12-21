@@ -1,4 +1,4 @@
-"""Settings window (tkinter). Runs as its own process: `gemini-dictation --settings`.
+"""Settings window (tkinter). Runs as its own process: `mdictate --settings`.
 
 Saving writes settings.json + the OS password store, then tells the running app to reload.
 Only values that differ from the fallback (environment / .env / default) are saved, so an
@@ -72,7 +72,7 @@ class SettingsWindow:
         self.fallback = config.resolve(require_key=False, use_saved=False)
 
         self.root = tk.Tk()
-        self.root.title("Gemini Dictation 설정")
+        self.root.title("mdictate 설정")
         self.root.resizable(False, False)
         frm = ttk.Frame(self.root, padding=16)
         frm.grid()
@@ -170,7 +170,7 @@ class SettingsWindow:
         if stored:
             return f"사용 중: 설정 창에 저장한 키 ({_mask(stored)})"
         if self.fallback.api_key:
-            return f"사용 중: 환경변수 GEMINI_API_KEY ({_mask(self.fallback.api_key)})"
+            return f"사용 중: 환경변수 MDICTATE_API_KEY 또는 GEMINI_API_KEY ({_mask(self.fallback.api_key)})"
         return "키 없음: 받아쓰기가 동작하지 않습니다"
 
     def capture(self) -> None:

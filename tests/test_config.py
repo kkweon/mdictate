@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from gemini_dictation import config
+from mdictate import config
 
 
 @pytest.fixture
@@ -13,7 +13,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "load_env_fallback", lambda env_file=None: None)
     store = {}
     monkeypatch.setattr(config, "get_stored_api_key", lambda: store.get("key", ""))
-    for name in list(config.ENV_NAMES.values()) + ["GEMINI_API_KEY", "GOOGLE_API_KEY"]:
+    for name in list(config.ENV_NAMES.values()) + list(config.API_KEY_ENV_NAMES):
         monkeypatch.delenv(name, raising=False)
     return tmp_path, store
 
@@ -28,7 +28,7 @@ def test_defaults_without_anything(isolated):
 
 def test_environment_is_the_fallback(isolated, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "env-key")
-    monkeypatch.setenv("DICTATION_HOTKEY", "<ctrl>+<alt>+d")
+    monkeypatch.setenv("MDICTATE_HOTKEY", "<ctrl>+<alt>+d")
     s = config.resolve()
     assert (s.api_key, s.api_key_source, s.hotkey) == ("env-key", "environment", "<ctrl>+<alt>+d")
 
@@ -36,7 +36,7 @@ def test_environment_is_the_fallback(isolated, monkeypatch):
 def test_settings_window_wins_over_environment(isolated, monkeypatch):
     path, store = isolated
     monkeypatch.setenv("GEMINI_API_KEY", "env-key")
-    monkeypatch.setenv("DICTATION_HOTKEY", "<ctrl>+<alt>+d")
+    monkeypatch.setenv("MDICTATE_HOTKEY", "<ctrl>+<alt>+d")
     store["key"] = "saved-key"
     config.write_user_settings({"hotkey": "<cmd>+j", "vocabulary": ["GitHub", "Gemini"], "model": ""})
     saved = json.loads((path / "settings.json").read_text(encoding="utf-8"))
@@ -46,3 +46,9 @@ def test_settings_window_wins_over_environment(isolated, monkeypatch):
     assert s.vocabulary == ["GitHub", "Gemini"]
     fb = config.resolve(use_saved=False)
     assert (fb.api_key, fb.hotkey) == ("env-key", "<ctrl>+<alt>+d")
+
+
+def test_app_specific_key_wins_over_shared_key(isolated, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "shared-key")
+    monkeypatch.setenv("MDICTATE_API_KEY", "app-key")
+    assert config.resolve().api_key == "app-key"

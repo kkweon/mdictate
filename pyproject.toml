@@ -1,5 +1,5 @@
 [project]
-name = "gemini-dictation"
+name = "mdictate"
 version = "0.1.0"
 description = "Push-to-talk voice dictation into any app, powered by the Gemini API (Korean + English friendly)."
 readme = "README.md"
@@ -21,14 +21,14 @@ dependencies = [
 wayland = ["evdev>=1.7; sys_platform == 'linux'"]
 
 [project.scripts]
-gemini-dictation = "gemini_dictation.app:main"
+mdictate = "mdictate.app:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/gemini_dictation"]
+packages = ["src/mdictate"]
 
 [dependency-groups]
 build = ["pyinstaller>=6.20", "velopack==1.2.161"]

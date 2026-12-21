@@ -23,9 +23,9 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="GeminiDictation",
+    name="mdictate",
     console=False,
     icon="build/icon.ico",
     version="build/version_info.txt",
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="GeminiDictation")
+coll = COLLECT(exe, a.binaries, a.datas, name="mdictate")

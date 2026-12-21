@@ -1,4 +1,4 @@
-"""Entry point: `gemini-dictation` (or `python -m gemini_dictation`)."""
+"""Entry point: `mdictate` (or `python -m mdictate`)."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def log_path() -> Path:
         base = Path.home() / "Library/Logs"
     else:
         base = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
-    return base / "gemini-dictation" / "gemini-dictation.log"
+    return base / "mdictate" / "mdictate.log"
 
 
 def log(msg: str) -> None:
@@ -265,7 +265,7 @@ class Dictation:
             return
         self.hotkey.start()
         how = "hold" if s.trigger == "hold" else "press to start/stop"
-        log(f"gemini-dictation {__version__} ready: {s.hotkey} ({how}), model {s.model}, mode {s.mode}, "
+        log(f"mdictate {__version__} ready: {s.hotkey} ({how}), model {s.model}, mode {s.mode}, "
             f"key from {s.api_key_source or 'nowhere'}")
         if not s.api_key:
             log("no Gemini API key; opening settings")
@@ -310,7 +310,7 @@ def open_settings() -> None:
     if getattr(sys, "frozen", False):  # packaged build: the exe itself takes --settings
         cmd, cwd = [sys.executable, "--settings"], None
     else:
-        cmd, cwd = [sys.executable, "-m", "gemini_dictation", "--settings"], Path(__file__).resolve().parents[2]
+        cmd, cwd = [sys.executable, "-m", "mdictate", "--settings"], Path(__file__).resolve().parents[2]
     import subprocess
 
     subprocess.Popen(cmd, cwd=cwd)
@@ -356,8 +356,8 @@ def transcribe_file(settings, path: Path) -> None:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Push-to-talk dictation with the Gemini API")
     parser.add_argument("--env-file", help="path to a .env file (default: ./.env)")
-    parser.add_argument("--model", help="override GEMINI_MODEL")
-    parser.add_argument("--mode", choices=["smart", "verbatim"], help="override DICTATION_MODE")
+    parser.add_argument("--model", help="override MDICTATE_MODEL")
+    parser.add_argument("--mode", choices=["smart", "verbatim"], help="override MDICTATE_MODE")
     parser.add_argument("--file", type=Path, help="transcribe a WAV file and print the result, then exit")
     parser.add_argument("--install-autostart", action="store_true", help="start at login (and start now)")
     parser.add_argument("--uninstall-autostart", action="store_true", help="stop starting at login")

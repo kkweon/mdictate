@@ -6,8 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent / "src"))
 
-from gemini_dictation import __version__  # noqa: E402
-from gemini_dictation.tray import _icon_image  # noqa: E402
+from mdictate import __version__  # noqa: E402
+from mdictate.tray import _icon_image  # noqa: E402
 
 out = ROOT / "build"
 out.mkdir(exist_ok=True)
@@ -20,11 +20,11 @@ nums = tuple(int(x) for x in __version__.split(".")) + (0,)
   ffi=FixedFileInfo(filevers={nums}, prodvers={nums}),
   kids=[StringFileInfo([StringTable('040904B0', [
     StringStruct('CompanyName', 'kkweon'),
-    StringStruct('FileDescription', 'Gemini Dictation - push-to-talk voice typing'),
+    StringStruct('FileDescription', 'mdictate (micro dictate) - push-to-talk voice typing'),
     StringStruct('FileVersion', '{__version__}'),
-    StringStruct('ProductName', 'Gemini Dictation'),
+    StringStruct('ProductName', 'mdictate'),
     StringStruct('ProductVersion', '{__version__}'),
-    StringStruct('OriginalFilename', 'GeminiDictation.exe')])]),
+    StringStruct('OriginalFilename', 'mdictate.exe')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])]
 )
 """,

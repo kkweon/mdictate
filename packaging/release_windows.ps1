@@ -2,13 +2,13 @@
 # Installed copies find it within 6 hours (or at next start), download it in the background,
 # and switch to it at the next start or from the tray menu.
 #
-#   1. Raise __version__ in src/gemini_dictation/__init__.py and commit.
+#   1. Raise __version__ in src/mdictate/__init__.py and commit.
 #   2. powershell -File packaging\release_windows.ps1
 #
 # Packages are attached to GitHub Releases of this (public) repository.
 # Uses the GitHub CLI login (gh auth login) for the upload token.
 $ErrorActionPreference = 'Stop'
-$releasesRepo = 'https://github.com/kkweon/gemini-dictation'
+$releasesRepo = 'https://github.com/kkweon/mdictate'
 $here = $PSScriptRoot
 $vpk = if ($env:VPK) { $env:VPK } else { 'vpk' }
 

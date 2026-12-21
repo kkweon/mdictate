@@ -59,4 +59,4 @@ Windows에서 `pythonw.exe`가 2개 보이는 것은 정상입니다. 가상환�
 ## 시험
 
 - `pytest`: 단축키 처리(가짜 키 이벤트), 훅 재설치, 설정 우선순위.
-- 수동: `python -m gemini_dictation --file 녹음.wav`로 모델만 따로 시험.
+- 수동: `python -m mdictate --file 녹음.wav`로 모델만 따로 시험.

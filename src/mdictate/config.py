@@ -20,20 +20,22 @@ from dotenv import load_dotenv
 from .hotkey import DEFAULT_HOTKEY
 
 DEFAULT_MODEL = "gemini-transcribe-1"
-APP_ID = "gemini-dictation"
+APP_ID = "mdictate"
 KEYRING_SERVICE = APP_ID
 KEYRING_USER = "GEMINI_API_KEY"
 
+API_KEY_ENV_NAMES = ("MDICTATE_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")  # first set one wins
+
 # settings.json key -> environment variable
 ENV_NAMES = {
-    "model": "GEMINI_MODEL",
-    "mode": "DICTATION_MODE",
-    "languages": "DICTATION_LANGUAGES",
-    "vocabulary": "DICTATION_VOCABULARY",
-    "hotkey": "DICTATION_HOTKEY",
-    "trigger": "DICTATION_TRIGGER",
-    "beep": "DICTATION_BEEP",
-    "tray": "DICTATION_TRAY",
+    "model": "MDICTATE_MODEL",
+    "mode": "MDICTATE_MODE",
+    "languages": "MDICTATE_LANGUAGES",
+    "vocabulary": "MDICTATE_VOCABULARY",
+    "hotkey": "MDICTATE_HOTKEY",
+    "trigger": "MDICTATE_TRIGGER",
+    "beep": "MDICTATE_BEEP",
+    "tray": "MDICTATE_TRAY",
 }
 
 
@@ -154,10 +156,11 @@ def resolve(require_key: bool = True, env_file=None, use_saved: bool = True) -> 
         return env if env not in (None, "") else default
 
     stored = get_stored_api_key() if use_saved else ""
-    env_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
+    # MDICTATE_API_KEY: a key for this app only; GEMINI_API_KEY / GOOGLE_API_KEY: the shared convention.
+    env_key = next((os.environ[n] for n in API_KEY_ENV_NAMES if os.environ.get(n)), "")
     api_key, source = (stored, "settings") if stored else ((env_key, "environment") if env_key else ("", ""))
     if require_key and not api_key:
-        raise SystemExit("No Gemini API key. Add one in the settings window, or set GEMINI_API_KEY.")
+        raise SystemExit("No Gemini API key. Add one in the settings window, or set MDICTATE_API_KEY or GEMINI_API_KEY.")
 
     mode = str(pick("mode", "smart")).strip().lower()
     if mode not in {"smart", "verbatim"}:

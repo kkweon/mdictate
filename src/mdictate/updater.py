@@ -15,8 +15,8 @@ import sys
 import threading
 from typing import Callable
 
-# Where releases are published. DICTATION_UPDATE_URL overrides it (a URL or a local folder).
-DEFAULT_UPDATE_URL = "https://github.com/kkweon/gemini-dictation"
+# Where releases are published. MDICTATE_UPDATE_URL overrides it (a URL or a local folder).
+DEFAULT_UPDATE_URL = "https://github.com/kkweon/mdictate"
 CHECK_EVERY_SECONDS = 6 * 3600
 
 
@@ -53,7 +53,7 @@ def startup() -> None:
 def _source():
     import velopack
 
-    url = os.environ.get("DICTATION_UPDATE_URL") or DEFAULT_UPDATE_URL
+    url = os.environ.get("MDICTATE_UPDATE_URL") or DEFAULT_UPDATE_URL
     if url.startswith("https://github.com/"):
         return velopack.GithubSource(url)
     return url  # plain URL or local folder

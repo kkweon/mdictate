@@ -16,7 +16,7 @@ class Suppressed(Exception):
 
 
 def make_hook(monkeypatch, events):
-    from gemini_dictation import hotkey
+    from mdictate import hotkey
 
     monkeypatch.setattr(hotkey._WindowsHook, "_mask", lambda self: events.append("mask"))
     mods, main = hotkey.parse_hotkey("<cmd>+h")
@@ -75,7 +75,7 @@ def test_hook_is_refreshed_while_idle_and_join_survives(monkeypatch):
     import threading
     import time
 
-    from gemini_dictation import hotkey
+    from mdictate import hotkey
 
     made = []
 
@@ -122,7 +122,7 @@ def test_hold_and_toggle_triggers():
     """Callbacks run on a worker thread, so the keyboard hook itself returns immediately."""
     import threading
 
-    from gemini_dictation.hotkey import HotkeyListener
+    from mdictate.hotkey import HotkeyListener
 
     events = []
     hook_thread = threading.get_ident()

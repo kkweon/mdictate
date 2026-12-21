@@ -14,8 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-APP_ID = "gemini-dictation"
-LABEL = "com.github.kkweon.gemini-dictation"
+APP_ID = "mdictate"
+LABEL = "com.github.kkweon.mdictate"
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -33,17 +33,17 @@ def launch_command(windowless: bool = True) -> tuple[str, list[str], Path]:
 
     Installed build: the app's own executable. Velopack updates replace the contents of the
     `current` folder in place, so this path stays valid across updates.
-    Source checkout: python -m gemini_dictation.
+    Source checkout: python -m mdictate.
     """
     if getattr(sys, "frozen", False):
-        exe = Path(sys.executable)  # ...\GeminiDictation\current\GeminiDictation.exe
+        exe = Path(sys.executable)  # ...\mdictate\current\mdictate.exe
         return str(exe), [], exe.parent
-    return _python(windowless), ["-m", "gemini_dictation"], PROJECT_DIR
+    return _python(windowless), ["-m", "mdictate"], PROJECT_DIR
 
 
 # Windows -----------------------------------------------------------------------
 def _startup_shortcut() -> Path:
-    return Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup" / "Gemini Dictation.lnk"
+    return Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup" / "mdictate.lnk"
 
 
 def _install_windows() -> str:
