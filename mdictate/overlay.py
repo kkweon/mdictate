@@ -18,7 +18,7 @@ import sys
 import threading
 from typing import Callable
 
-from .i18n import t
+from .i18n import font_for_language, t
 
 # Accent colour of each state that shows the badge; any other state hides it.
 COLOURS = {"recording": "#e5484d", "transcribing": "#f5a524"}
@@ -169,7 +169,7 @@ class _Badge:
         if self._state == "recording":
             pulse = 4 + (self._frame // 8) % 2  # dot breathes about twice a second
             c.create_oval(14 - pulse, 15 - pulse, 14 + pulse, 15 + pulse, fill=colour, outline="")
-            c.create_text(28, 15, text=label, anchor="w", fill="white", font=("Malgun Gothic", 10, "bold"))
+            c.create_text(28, 15, text=label, anchor="w", fill="white", font=(font_for_language("Malgun Gothic"), 10, "bold"))
             lit = level_bar(self._level())
             for i in range(8):
                 x = 92 + i * 6
@@ -177,7 +177,7 @@ class _Badge:
         else:
             c.create_text(14, 15, text=SPINNER[(self._frame // 4) % len(SPINNER)], fill=colour, font=("Segoe UI Symbol", 12))
             dots = "." * ((self._frame // 10) % 4)
-            c.create_text(28, 15, text=label + dots, anchor="w", fill="white", font=("Malgun Gothic", 10, "bold"))
+            c.create_text(28, 15, text=label + dots, anchor="w", fill="white", font=(font_for_language("Malgun Gothic"), 10, "bold"))
 
     def _follow_cursor(self) -> None:
         cursor, screen = self._cursor_and_screen()

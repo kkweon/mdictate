@@ -15,12 +15,12 @@ from tkinter import messagebox, ttk
 
 from . import __version__, changelog, config
 from .hotkey import capture_hotkey
-from .i18n import set_language, t
+from .i18n import font_for_language, set_language, t
 
 # Every setting the window edits. Each must have an environment-variable fallback in
 # config.ENV_NAMES and vice versa (checked by settings_ui_test.py).
 FIELDS = ("hotkey", "trigger", "model", "mode", "languages", "vocabulary", "beep", "overlay", "tray", "ui_language")
-UI_LANGUAGES = {"auto": None, "ko": "한국어", "en": "English"}  # None: translated "automatic"
+UI_LANGUAGES = {"auto": None, "ko": "한국어", "en": "English", "zh": "中文"}  # None: translated "automatic"
 
 MODELS = ["gemini-transcribe-1", "gemini-transcribe-live-1", "gemini-3.5-flash-lite"]
 SETTINGS_PORT = 47822  # localhost: only one settings window at a time
@@ -263,10 +263,19 @@ class SettingsWindow:
             import sv_ttk
 
             sv_ttk.set_theme("dark" if dark else "light", self.root)
+            chinese = font_for_language("")
+            if chinese:  # the theme's Segoe UI fonts lack simplified Chinese glyphs
+                from tkinter import font as tkfont
+
+                for name in tkfont.names(self.root):
+                    if name.startswith("SunValley"):
+                        f = tkfont.nametofont(name, root=self.root)
+                        bold = "Semibold" in f.actual("family") or f.cget("weight") == "bold"
+                        f.configure(family=chinese, weight="bold" if bold else "normal")
         except Exception:
             pass
         grey, accent = ("#a7a7a7", "#60cdff") if dark else ("#6b6b6b", "#005fb8")  # Windows 11 palette
-        base = ("Segoe UI", 10) if sys.platform == "win32" else ("", 10)
+        base = (font_for_language("Segoe UI"), 10) if sys.platform == "win32" else ("", 10)
         style = ttk.Style(self.root)
         style.configure("Title.TLabel", font=(base[0], 18, "bold"))
         style.configure("Section.TLabel", font=(base[0], 11, "bold"))

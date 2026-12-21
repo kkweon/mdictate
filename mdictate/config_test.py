@@ -107,3 +107,14 @@ def test_given_unknown_screen_language_when_resolved_then_it_falls_back_to_autom
 
     # Then: automatic (follow the OS)
     assert s.ui_language == "auto"
+
+
+def test_given_chinese_screen_language_saved_when_resolved_then_chinese_is_kept(clean_machine):
+    # Given: Chinese chosen as the screen language in the settings window
+    config.write_user_settings({"ui_language": "zh"})
+
+    # When: settings are resolved
+    s = config.resolve(require_key=False)
+
+    # Then: Chinese, not reset to automatic
+    assert s.ui_language == "zh"

@@ -131,7 +131,7 @@ class Settings:
     beep: bool = True
     overlay: bool = True
     tray: bool = True
-    ui_language: str = "auto"  # "auto" (OS display language), "ko" or "en"
+    ui_language: str = "auto"  # "auto" (OS display language), "ko", "en" or "zh"
     api_key_source: str = ""  # "settings", "environment" or "" (none)
 
     @property
@@ -171,7 +171,7 @@ def resolve(require_key: bool = True, env_file=None, use_saved: bool = True) -> 
         raise SystemExit(f"mode must be smart or verbatim, got {mode!r}")
     trigger = str(pick("trigger", "toggle")).strip().lower()
     ui_language = str(pick("ui_language", "auto")).strip().lower()[:2]
-    ui_language = ui_language if ui_language in {"ko", "en"} else "auto"
+    ui_language = ui_language if ui_language in {"ko", "en", "zh"} else "auto"
     if trigger not in {"hold", "toggle"}:
         raise SystemExit(f"trigger must be hold or toggle, got {trigger!r}")
 

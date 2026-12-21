@@ -1,8 +1,8 @@
 # mdictate (micro dictate)
 
 Press a hotkey, speak, press it again: Gemini transcribes what you said and types it into whatever app your cursor is in.
-Runs on Windows, macOS and Linux. Tested with English and Korean, including both mixed in one sentence.
-The app's own screens are in English or Korean, following your OS language.
+Runs on Windows, macOS and Linux. Tested with English and Korean (including both mixed in one sentence) and Mandarin Chinese.
+The app's own screens are in English, Korean or Chinese (Simplified), following your OS language.
 
 | Listening (while you speak) | Transcribing (while Gemini works) |
 |---|---|
@@ -40,11 +40,13 @@ Double-click the tray icon, or choose **Settings…** in its menu. From a termin
 
 ![Settings window (English, light theme)](docs/images/settings.png)
 
-<details><summary>Dark theme · Korean screens · What's new</summary>
+<details><summary>Dark theme · Korean and Chinese screens · What's new</summary>
 
 ![Settings window, dark theme](docs/images/settings-dark.png)
 
 ![Settings window in Korean](docs/images/settings-korean.png)
+
+![Settings window in Chinese, dark theme](docs/images/settings-chinese.png)
 
 ![What's new window](docs/images/whats-new.png)
 
@@ -58,7 +60,7 @@ Double-click the tray icon, or choose **Settings…** in its menu. From a termin
   Only once a newer version has been downloaded does an **Update to x.y.z** button appear; it installs the update and restarts mdictate.
   This works in the installed app only.
 - **What's new** opens the changelog when you want it. Nothing pops up after an update.
-- **Screen language** is automatic by default (Korean if your OS display language is Korean, English otherwise). You can pin it here.
+- **Screen language** is automatic by default (Korean or Chinese if your OS display language is one of them, English otherwise). You can pin it here.
 - If you hide the tray icon, run mdictate again to open this window.
 - **Save** applies at once to the running app. No restart needed.
 - The API key goes into the OS password store (Windows Credential Manager, macOS Keychain, Linux Secret Service), never into a plain-text file.
@@ -83,7 +85,7 @@ The settings window does not save a value equal to its default, so options you n
 | `MDICTATE_TRIGGER` | `toggle` | `toggle`: press to start, press again to stop. `hold`: record while held |
 | `MDICTATE_BEEP` | `1` | Beep when recording starts and stops |
 | `MDICTATE_OVERLAY` | `1` | Status badge next to the mouse cursor (listening / transcribing; Windows) |
-| `MDICTATE_UI_LANGUAGE` | `auto` | Screen language: `auto` (Korean if the OS is Korean, else English), `ko`, `en` |
+| `MDICTATE_UI_LANGUAGE` | `auto` | Screen language: `auto` (Korean or Chinese if the OS is, else English), `ko`, `en`, `zh` |
 | `MDICTATE_TRAY` | `1` | Tray icon (blue idle, red recording, orange transcribing, grey no key; menu: Settings, Open log, Quit) |
 
 Real environment variables win over `.env`.
