@@ -26,9 +26,11 @@ class Recorder:
         self._chunks: list[bytes] = []
         self._lock = threading.Lock()
         self._stream: sd.RawInputStream | None = None
+        self.level = 0.0  # loudness of the latest chunk, 0..1 (for the on-screen meter)
 
     def start(self) -> None:
         self._chunks = []
+        self.level = 0.0
         self._stream = sd.RawInputStream(
             samplerate=SAMPLE_RATE,
             channels=1,
@@ -40,6 +42,7 @@ class Recorder:
 
     def _callback(self, indata, frames, time_info, status) -> None:  # noqa: ARG002
         data = bytes(indata)
+        self.level = loudness(data)
         with self._lock:
             self._chunks.append(data)
         if self._on_chunk:
@@ -51,6 +54,7 @@ class Recorder:
             self._stream.stop()
             self._stream.close()
             self._stream = None
+        self.level = 0.0
         with self._lock:
             return b"".join(self._chunks)
 
@@ -83,6 +87,18 @@ def wav_to_pcm16k(wav_bytes: bytes) -> bytes:
 
 def duration_seconds(pcm: bytes) -> float:
     return len(pcm) / 2 / SAMPLE_RATE
+
+
+def loudness(pcm: bytes) -> float:
+    """0..1 loudness of a PCM chunk on a log scale: quiet room ~0, normal speech ~0.5-0.8."""
+    if not pcm:
+        return 0.0
+    samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32)
+    rms = float(np.sqrt(np.mean(samples**2)))
+    if rms < 1:
+        return 0.0
+    # 100 RMS (room noise) -> 0, 10 000 RMS (loud speech) -> 1
+    return min(max((np.log10(rms) - 2.0) / 2.0, 0.0), 1.0)
 
 
 def is_silent(pcm: bytes, threshold: float = 300.0) -> bool:

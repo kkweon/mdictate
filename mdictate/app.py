@@ -100,6 +100,7 @@ class Dictation:
         self._timer: threading.Timer | None = None
         self._done = threading.Event()
         self.updater = None
+        self.overlay = None
         self._build(settings)
 
     def _build(self, settings) -> None:
@@ -118,6 +119,8 @@ class Dictation:
         return "idle" if self.transcriber else "setup"
 
     def _state(self, state: str) -> None:
+        if self.overlay is not None:
+            self.overlay.set_state(state if self.settings.overlay else "idle")
         if self.tray is not None:
             try:
                 self.tray.set_state(state)
@@ -252,6 +255,8 @@ class Dictation:
                 pass
         if self.hotkey:
             self.hotkey.stop()
+        if self.overlay is not None:
+            self.overlay.stop()
         if self.tray is not None:
             self.tray.stop()
 
@@ -264,6 +269,10 @@ class Dictation:
             log("another copy is already running; exiting")
             return
         self.hotkey.start()
+        from .overlay import Overlay
+
+        self.overlay = Overlay(level=lambda: self.recorder.level, log=log)
+        self.overlay.start()
         how = "hold" if s.trigger == "hold" else "press to start/stop"
         log(f"mdictate {__version__} ready: {s.hotkey} ({how}), model {s.model}, mode {s.mode}, "
             f"key from {s.api_key_source or 'nowhere'}")

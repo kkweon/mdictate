@@ -77,6 +77,7 @@ mdictate --uninstall-autostart   # 자동 실행 해제
 | `MDICTATE_HOTKEY` | 위 표 | pynput 형식. `<cmd>`는 Windows 키 / Command 키 |
 | `MDICTATE_TRIGGER` | `hold` | `hold`: 누르는 동안 녹음. `toggle`: 한 번 눌러 시작, 다시 눌러 끝 |
 | `MDICTATE_BEEP` | `1` | 녹음 시작·끝 알림음 |
+| `MDICTATE_OVERLAY` | `1` | 마우스 커서 옆 상태 표시 (듣는 중 / 받아쓰는 중, Windows) |
 | `MDICTATE_TRAY` | `1` | 트레이 아이콘 (파랑 대기, 빨강 녹음 중, 주황 받아쓰는 중, 회색 키 없음; 메뉴: 설정, 로그 보기, 종료) |
 
 진짜 환경변수가 `.env`보다 우선합니다.

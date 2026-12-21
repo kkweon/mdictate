@@ -35,6 +35,7 @@ ENV_NAMES = {
     "hotkey": "MDICTATE_HOTKEY",
     "trigger": "MDICTATE_TRIGGER",
     "beep": "MDICTATE_BEEP",
+    "overlay": "MDICTATE_OVERLAY",
     "tray": "MDICTATE_TRAY",
 }
 
@@ -127,6 +128,7 @@ class Settings:
     hotkey: str = DEFAULT_HOTKEY
     trigger: str = "hold"
     beep: bool = True
+    overlay: bool = True
     tray: bool = True
     api_key_source: str = ""  # "settings", "environment" or "" (none)
 
@@ -179,6 +181,7 @@ def resolve(require_key: bool = True, env_file=None, use_saved: bool = True) -> 
         hotkey=str(pick("hotkey", DEFAULT_HOTKEY)).strip(),
         trigger=trigger,
         beep=_bool(pick("beep", True)),
+        overlay=_bool(pick("overlay", True)),
         tray=_bool(pick("tray", True)),
     )
 

@@ -13,6 +13,7 @@ flowchart LR
     D --> TR["transcriber.py<br/>Gemini 호출"]
     D --> OUT["output.py<br/>붙여넣기"]
     D --> TRAY["tray.py<br/>트레이 아이콘"]
+    D --> OV["overlay.py<br/>커서 옆 상태 표시"]
     CS["ControlServer<br/>(app.py)"] -->|stop / reload / pause / resume| D
   end
   CFG["config.py<br/>설정 읽기"] --> D
@@ -31,10 +32,11 @@ flowchart LR
 | `app.py` | 부품을 연결만 함. 시작·종료, 로그, 중복 실행 방지, 제어 명령 처리 | 없음 |
 | `config.py` | 설정 값을 한곳에서 결정: 설정 창 → 환경변수 → `.env` → 기본값 | 설정 폴더 위치 |
 | `hotkey.py` | 단축키 누름·뗌을 알림. 설정 창의 "단축키 직접 누르기"도 여기 | Windows 저수준 훅 / macOS·X11 pynput / Wayland evdev |
-| `audio.py` | 16 kHz 녹음, WAV 변환, 무음 판정, 알림음 | 없음 (sounddevice) |
+| `audio.py` | 16 kHz 녹음, WAV 변환, 무음 판정, 마이크 크기, 알림음 | 없음 (sounddevice) |
 | `transcriber.py` | 음성 → 글자 | 모델 이름으로 고름: transcribe / live / 일반 모델 |
 | `output.py` | 클립보드에 넣고 붙여넣기, 원래 클립보드 복원 | Ctrl+V / Cmd+V / wtype·ydotool |
 | `tray.py` | 상태 아이콘과 메뉴 (설정, 로그, 종료) | pystray가 처리 |
+| `overlay.py` | 커서 옆 작은 표시: 듣는 중(빨강, 마이크 막대) / 받아쓰는 중(주황). 포커스를 뺏지 않고 클릭은 통과 | 자기 스레드의 Tk 창, 오류 나면 끄고 로그만 남김 (받아쓰기는 계속) |
 | `settings_ui.py` | 설정 창 (tkinter) | 없음 |
 | `autostart.py` | 로그인 시 자동 실행 등록·해제 | 시작프로그램 바로가기 / launchd / systemd |
 

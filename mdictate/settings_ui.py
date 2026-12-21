@@ -150,6 +150,9 @@ class SettingsWindow:
         self.beep_var = tk.BooleanVar(value=self.current.beep)
         ttk.Checkbutton(frm, text="녹음 시작·끝 알림음", variable=self.beep_var).grid(row=row, column=1, sticky="w")
         row += 1
+        self.overlay_var = tk.BooleanVar(value=self.current.overlay)
+        ttk.Checkbutton(frm, text="마우스 커서 옆에 상태 표시 (듣는 중 / 받아쓰는 중)", variable=self.overlay_var).grid(row=row, column=1, sticky="w")
+        row += 1
         from . import autostart
 
         self._autostart = autostart
@@ -229,15 +232,18 @@ class SettingsWindow:
             "languages": langs,
             "vocabulary": vocab,
             "beep": self.beep_var.get(),
+            "overlay": self.overlay_var.get(),
         }
         defaults = {
             "hotkey": fb.hotkey, "trigger": fb.trigger, "model": fb.model, "mode": fb.mode,
             "languages": fb.languages, "vocabulary": fb.vocabulary, "beep": fb.beep,
+            "overlay": fb.overlay,
         }
         # Keep only what differs from the fallback; booleans that equal the fallback are dropped too.
         to_save = {k: v for k, v in chosen.items() if v != defaults[k]}
-        if "beep" in to_save:
-            to_save["beep"] = "1" if to_save["beep"] else "0"
+        for flag in ("beep", "overlay"):
+            if flag in to_save:
+                to_save[flag] = "1" if to_save[flag] else "0"
         try:
             from .hotkey import parse_hotkey
 
