@@ -83,3 +83,27 @@ def test_given_empty_field_in_settings_window_when_saved_then_it_is_not_stored_s
 
     # Then: settings.json holds only the filled field
     assert json.loads((path / "settings.json").read_text(encoding="utf-8")) == {"hotkey": "<cmd>+j"}
+
+
+def test_given_screen_language_saved_in_settings_window_when_resolved_then_it_beats_the_environment(clean_machine, monkeypatch):
+    # Given: MDICTATE_UI_LANGUAGE=en in the environment, but Korean chosen in the settings window
+    monkeypatch.setenv("MDICTATE_UI_LANGUAGE", "en")
+    config.write_user_settings({"ui_language": "ko"})
+
+    # When: settings are resolved
+    s = config.resolve(require_key=False)
+
+    # Then: Korean from the settings window; the environment is only the fallback
+    assert s.ui_language == "ko"
+    assert config.resolve(require_key=False, use_saved=False).ui_language == "en"
+
+
+def test_given_unknown_screen_language_when_resolved_then_it_falls_back_to_automatic(clean_machine, monkeypatch):
+    # Given: a language the app does not have
+    monkeypatch.setenv("MDICTATE_UI_LANGUAGE", "fr")
+
+    # When: settings are resolved
+    s = config.resolve(require_key=False)
+
+    # Then: automatic (follow the OS)
+    assert s.ui_language == "auto"

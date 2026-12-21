@@ -1,7 +1,7 @@
 """On-screen text in Korean and English, picked from the operating system's display language.
 
-Korean when the OS display language is Korean, English otherwise. MDICTATE_UI_LANGUAGE=ko|en
-overrides it. Every string shown to the user lives in STRINGS, so both languages stay in step:
+Korean when the OS display language is Korean, English otherwise. The "Screen language"
+setting (settings window, or MDICTATE_UI_LANGUAGE=ko|en as its fallback) overrides it. Every string shown to the user lives in STRINGS, so both languages stay in step:
 a key missing from either language fails the tests (i18n_test.py).
 """
 
@@ -72,6 +72,11 @@ STRINGS: dict[str, dict[str, str]] = {
     "settings.overlay": {"ko": "마우스 커서 옆에 상태 표시 (듣는 중 / 받아쓰는 중)",
                          "en": "Show status next to the mouse cursor (listening / transcribing)"},
     "settings.autostart": {"ko": "로그인할 때 자동 실행", "en": "Start when I sign in"},
+    "settings.tray": {"ko": "트레이 아이콘 표시", "en": "Show the tray icon"},
+    "settings.tray_hint": {"ko": "숨기면 mdictate를 한 번 더 실행해 설정을 엽니다. 다음에 켤 때 적용됩니다.",
+                           "en": "If hidden, run mdictate again to open settings. Applies the next time it starts."},
+    "settings.ui_language": {"ko": "화면 언어", "en": "Screen language"},
+    "settings.ui_auto": {"ko": "자동 (운영체제 언어)", "en": "Automatic (OS language)"},
     "settings.file": {"ko": "설정 파일: {path}", "en": "Settings file: {path}"},
     "settings.cancel": {"ko": "취소", "en": "Cancel"},
     "settings.save": {"ko": "저장", "en": "Save"},
@@ -120,7 +125,14 @@ def pick_language(override: str = "", os_language: str = "") -> str:
     return "ko" if os_language.lower().startswith("ko") else "en"
 
 
-LANGUAGE = pick_language(os.environ.get("MDICTATE_UI_LANGUAGE", ""), _os_language())
+OS_LANGUAGE = _os_language()
+LANGUAGE = pick_language("", OS_LANGUAGE)
+
+
+def set_language(preference: str) -> None:
+    """Apply the "Screen language" setting: 'auto', 'ko' or 'en'."""
+    global LANGUAGE
+    LANGUAGE = pick_language("" if preference == "auto" else preference, OS_LANGUAGE)
 
 
 def t(key: str, **values) -> str:

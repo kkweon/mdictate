@@ -25,8 +25,8 @@ def test_given_english_or_other_os_language_when_language_picked_then_screens_ar
     assert langs == ["en", "en", "en"]
 
 
-def test_given_override_when_language_picked_then_it_wins_over_the_os():
-    # Given: an English OS but MDICTATE_UI_LANGUAGE=ko (and a Korean OS with an override of EN)
+def test_given_setting_when_language_picked_then_it_wins_over_the_os():
+    # Given: an English OS with the setting "ko" (and a Korean OS with "EN")
     # When: the language is picked
     to_korean = i18n.pick_language(override="ko", os_language="en-US")
     to_english = i18n.pick_language(override="EN", os_language="ko-KR")
@@ -35,8 +35,8 @@ def test_given_override_when_language_picked_then_it_wins_over_the_os():
     assert (to_korean, to_english) == ("ko", "en")
 
 
-def test_given_unsupported_override_when_language_picked_then_os_language_is_used():
-    # Given: an override for a language the app does not have
+def test_given_unsupported_setting_when_language_picked_then_os_language_is_used():
+    # Given: a setting for a language the app does not have
     # When: the language is picked on a Korean OS
     lang = i18n.pick_language(override="fr", os_language="ko-KR")
 
@@ -69,3 +69,17 @@ def test_given_english_selected_when_text_requested_then_english_is_returned_wit
 
     # Then: English text with the version filled in
     assert title == "mdictate 0.2.0 settings"
+
+
+def test_given_korean_os_when_screen_language_set_to_english_then_text_switches_and_auto_restores_korean(monkeypatch):
+    # Given: a Korean OS
+    monkeypatch.setattr(i18n, "OS_LANGUAGE", "ko-KR")
+
+    # When: the setting is English, then back to automatic
+    i18n.set_language("en")
+    english = i18n.t("tray.quit")
+    i18n.set_language("auto")
+    automatic = i18n.t("tray.quit")
+
+    # Then: English first, then Korean again from the OS
+    assert (english, automatic) == ("Quit", "종료")

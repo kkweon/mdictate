@@ -61,7 +61,7 @@ class Tray:
         self._update_version = ""
         self.on_update = None  # set by the app: apply a downloaded update and restart
         menu = pystray.Menu(
-            pystray.MenuItem(t("tray.version", version=__version__), None, enabled=False),
+            pystray.MenuItem(lambda _item: t("tray.version", version=__version__), None, enabled=False),
             pystray.MenuItem(lambda _item: t(f"state.{self._state}"), None, enabled=False),
             pystray.MenuItem(lambda _item: self._summary, None, enabled=False),
             pystray.Menu.SEPARATOR,
@@ -70,9 +70,9 @@ class Tray:
                 lambda: self.on_update and self.on_update(),
                 visible=lambda _item: bool(self._update_version),
             ),
-            pystray.MenuItem(t("tray.settings"), lambda: on_settings(), default=True),  # default = double-click
-            pystray.MenuItem(t("tray.log"), lambda: _open_file(self._log_file)),
-            pystray.MenuItem(t("tray.quit"), self._quit),
+            pystray.MenuItem(lambda _item: t("tray.settings"), lambda: on_settings(), default=True),  # default = double-click
+            pystray.MenuItem(lambda _item: t("tray.log"), lambda: _open_file(self._log_file)),
+            pystray.MenuItem(lambda _item: t("tray.quit"), self._quit),
         )
         self.icon = pystray.Icon("mdictate", _icon_image(state), self._title(), menu)
 
@@ -95,8 +95,10 @@ class Tray:
             pass
 
     def set_summary(self, summary: str) -> None:
+        """New summary line; also redraws menu and tooltip (e.g. after the screen language changed)."""
         self._summary = summary
         try:
+            self.icon.title = self._title()
             self.icon.update_menu()
         except Exception:
             pass

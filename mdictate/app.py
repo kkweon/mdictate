@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 from . import __version__
-from .i18n import t
+from .i18n import set_language, t
 from .audio import Recorder, beep, duration_seconds, is_silent, wav_to_pcm16k
 from .config import resolve
 from .hotkey import HotkeyListener
@@ -107,6 +107,7 @@ class Dictation:
     def _build(self, settings) -> None:
         """(Re)create the parts that depend on settings: transcriber and recorder."""
         self.settings = settings
+        set_language(settings.ui_language)
         self.transcriber = make_transcriber(settings) if settings.api_key else None
         live = isinstance(self.transcriber, LiveTranscriber)
         self.recorder = Recorder(on_chunk=self.transcriber.feed if live else None)
@@ -266,7 +267,8 @@ class Dictation:
         try:
             ControlServer(on_stop=self.stop_all, on_command=self.on_command)
         except OSError:
-            log("another copy is already running; exiting")
+            log("another copy is already running; opening its settings instead")
+            open_settings()
             return
         self.hotkey.start()
         from .overlay import Overlay

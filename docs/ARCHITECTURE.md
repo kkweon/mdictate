@@ -46,6 +46,7 @@ flowchart LR
 - **갈리는 부분은 한 모듈 안에서 같은 모양의 클래스로**: 예를 들어 단축키는 `_WindowsHook`, `_PynputListener`, `_EvdevListener`가 모두 `start/stop`을 갖고, `HotkeyListener`가 하나를 고릅니다. 새 운영체제·모델은 그 모듈에 클래스 하나를 더하면 됩니다.
 - **`app.py`는 운영체제를 모름**: `sys.platform` 분기는 각 모듈 안에만 둡니다.
 - **설정은 `config.resolve()` 하나로만 읽음**: 다른 곳은 환경변수를 직접 읽지 않습니다.
+- **모든 설정은 설정 창에서 바꿀 수 있음, 환경변수는 기본값일 뿐**: 새 설정을 더하면 `config.ENV_NAMES`와 `settings_ui.FIELDS` 둘 다에 넣습니다. 한쪽에만 있으면 `settings_ui_test.py`가 실패합니다. 예외는 개발·시험용 `MDICTATE_UPDATE_URL` 하나입니다.
 - **키보드 훅 안에서는 일을 하지 않음**: 훅 콜백은 큐에 넣고 바로 돌아갑니다. 느리면 Windows가 훅을 끊습니다.
 
 ## 멈춤·좀비 프로세스 방지

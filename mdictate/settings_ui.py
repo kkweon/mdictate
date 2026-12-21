@@ -13,7 +13,12 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from . import __version__, config
-from .i18n import t
+from .i18n import set_language, t
+
+# Every setting the window edits. Each must have an environment-variable fallback in
+# config.ENV_NAMES and vice versa (checked by settings_ui_test.py).
+FIELDS = ("hotkey", "trigger", "model", "mode", "languages", "vocabulary", "beep", "overlay", "tray", "ui_language")
+UI_LANGUAGES = {"auto": None, "ko": "한국어", "en": "English"}  # None: translated "automatic"
 from .hotkey import capture_hotkey
 
 MODELS = ["gemini-transcribe-1", "gemini-transcribe-live-1", "gemini-3.5-flash-lite"]
@@ -71,6 +76,7 @@ class SettingsWindow:
         self._send = send_control
         self.current = config.resolve(require_key=False)
         self.fallback = config.resolve(require_key=False, use_saved=False)
+        set_language(self.current.ui_language)
 
         self.root = tk.Tk()
         self.root.title(t("settings.title", version=__version__))
@@ -160,6 +166,16 @@ class SettingsWindow:
         self.autostart_var = tk.BooleanVar(value=autostart.is_installed())
         ttk.Checkbutton(frm, text=t("settings.autostart"), variable=self.autostart_var).grid(row=row, column=1, sticky="w")
         row += 1
+        self.tray_var = tk.BooleanVar(value=self.current.tray)
+        ttk.Checkbutton(frm, text=t("settings.tray"), variable=self.tray_var).grid(row=row, column=1, sticky="w")
+        row += 1
+        hint(t("settings.tray_hint"))
+        self._ui_names = {code: name or t("settings.ui_auto") for code, name in UI_LANGUAGES.items()}
+        self.ui_language_var = tk.StringVar(value=self._ui_names[self.current.ui_language])
+        ttk.Label(frm, text=t("settings.ui_language")).grid(row=row, column=0, sticky="w")
+        ttk.Combobox(frm, textvariable=self.ui_language_var, values=list(self._ui_names.values()),
+                     state="readonly", width=24).grid(row=row, column=1, sticky="w")
+        row += 1
         ttk.Label(frm, text=t("settings.version", version=__version__), foreground="#999").grid(row=row, column=0, columnspan=3, sticky="w", pady=(10, 0))
         row += 1
         ttk.Label(frm, text=t("settings.file", path=config.settings_file()), foreground="#999").grid(row=row, column=0, columnspan=3, sticky="w")
@@ -236,15 +252,13 @@ class SettingsWindow:
             "vocabulary": vocab,
             "beep": self.beep_var.get(),
             "overlay": self.overlay_var.get(),
+            "tray": self.tray_var.get(),
+            "ui_language": next(code for code, name in self._ui_names.items() if name == self.ui_language_var.get()),
         }
-        defaults = {
-            "hotkey": fb.hotkey, "trigger": fb.trigger, "model": fb.model, "mode": fb.mode,
-            "languages": fb.languages, "vocabulary": fb.vocabulary, "beep": fb.beep,
-            "overlay": fb.overlay,
-        }
-        # Keep only what differs from the fallback; booleans that equal the fallback are dropped too.
-        to_save = {k: v for k, v in chosen.items() if v != defaults[k]}
-        for flag in ("beep", "overlay"):
+        defaults = {name: getattr(fb, name) for name in FIELDS}
+        # Keep only what differs from the fallback (environment variables / defaults).
+        to_save = {name: chosen[name] for name in FIELDS if chosen[name] != defaults[name]}
+        for flag in ("beep", "overlay", "tray"):
             if flag in to_save:
                 to_save[flag] = "1" if to_save[flag] else "0"
         try:
