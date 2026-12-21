@@ -1,0 +1,28 @@
+[project]
+name = "gemini-dictation"
+version = "0.1.0"
+description = "Push-to-talk voice dictation into any app, powered by the Gemini API (Korean + English friendly)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "google-genai>=3.12",
+    "numpy>=1.26",
+    "pynput>=1.7",
+    "pyperclip>=1.9",
+    "python-dotenv>=1.0",
+    "sounddevice>=0.5",
+]
+
+[project.optional-dependencies]
+# Linux Wayland only: global hotkey by reading the keyboard device directly.
+wayland = ["evdev>=1.7; sys_platform == 'linux'"]
+
+[project.scripts]
+gemini-dictation = "gemini_dictation.app:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gemini_dictation"]

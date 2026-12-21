@@ -1,0 +1,17 @@
+# Secrets: never commit API keys
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Local test audio and recordings
+*.wav
+!tests/fixtures/*.wav
+recordings/

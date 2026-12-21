@@ -1,0 +1,75 @@
+# gemini-dictation
+
+단축키를 누른 채 말하면, Gemini가 받아쓴 글을 지금 커서가 있는 앱에 붙여 넣습니다.
+Windows · macOS · Linux에서 돌아가고, 한국어와 영어를 섞어 말해도 됩니다.
+
+## 작동 방식
+
+1. 단축키를 누르고 있는 동안 마이크를 녹음합니다 (16 kHz 모노).
+2. 키를 떼면 녹음을 Gemini API로 보냅니다.
+3. 받아쓴 글을 클립보드에 넣고 붙여넣기(Ctrl+V / Cmd+V)를 보낸 뒤, 원래 클립보드 내용을 되돌립니다.
+
+| 단축키 기본값 | |
+|---|---|
+| Windows | `Win + H` (Windows 자체 받아쓰기 대신 이 앱이 받습니다) |
+| macOS, Linux | `Ctrl + Alt + Space` |
+
+## 설치와 실행
+
+```bash
+uv venv .venv
+uv pip install --python .venv -e .
+cp .env.example .env      # 필요한 값만 채웁니다
+.venv/Scripts/gemini-dictation      # Windows
+.venv/bin/gemini-dictation          # macOS / Linux
+```
+
+녹음 파일로 시험하기 (단축키·붙여넣기 없이 결과만 출력):
+
+```bash
+gemini-dictation --file sample.wav
+gemini-dictation --file sample.wav --model gemini-transcribe-live-1 --mode verbatim
+```
+
+## 설정 (`.env` 또는 환경변수)
+
+| 이름 | 기본값 | 뜻 |
+|---|---|---|
+| `GEMINI_API_KEY` | (필수) | Gemini API 키. 시스템 환경변수에 있으면 `.env`에 안 넣어도 됩니다. |
+| `GEMINI_MODEL` | `gemini-transcribe-1` | 아무 Gemini 모델. 이름에 `live`가 있으면 스트리밍, `transcribe`가 있으면 받아쓰기 전용 API, 그 밖에는 "받아쓰기만 하라"는 지시문과 함께 보냅니다. |
+| `DICTATION_MODE` | `smart` | `smart`: 군말 제거, 문장부호, 말로 한 정정 반영. `verbatim`: 들은 그대로. |
+| `DICTATION_LANGUAGES` | (비움 = 자동) | 예: `ko-KR,en-US` |
+| `DICTATION_VOCABULARY` | | 자주 틀리는 이름·용어, 쉼표로 구분 (최대 1,000개) |
+| `DICTATION_HOTKEY` | 위 표 | pynput 형식. `<cmd>`는 Windows 키 / Command 키 |
+| `DICTATION_TRIGGER` | `hold` | `hold`: 누르는 동안 녹음. `toggle`: 한 번 눌러 시작, 다시 눌러 끝 |
+| `DICTATION_BEEP` | `1` | 녹음 시작·끝 알림음 |
+
+진짜 환경변수가 `.env`보다 우선합니다.
+
+## 모델과 비용 (2026-12 기준, 유료 등급)
+
+| 모델 | 방식 | 분당 비용 |
+|---|---|---|
+| `gemini-transcribe-1` | 키를 뗀 뒤 한 번에 전송 | 약 $0.0032 |
+| `gemini-transcribe-live-1` | 말하는 동안 스트리밍 | 약 $0.0064 |
+
+무료 등급에서는 보낸 음성이 Google 제품 개선에 쓰입니다. 결제가 연결된 유료 등급 키를 권장합니다.
+
+## 운영체제별 참고
+
+- **Windows**: 저수준 키보드 훅으로 단축키를 가로챕니다. 관리자 권한으로 실행된 앱 위에서는 단축키와 붙여넣기가 막힐 수 있습니다.
+- **macOS**: 처음 실행 때 터미널(또는 실행한 앱)에 "마이크"와 "손쉬운 사용" 권한을 줘야 합니다.
+- **Linux X11**: 그대로 동작합니다.
+- **Linux Wayland**: 보안 정책상 전역 단축키와 다른 창 입력이 막혀 있어 다른 경로를 씁니다.
+  - `uv pip install --python .venv -e ".[wayland]"` (evdev)
+  - `sudo usermod -aG input $USER` 후 다시 로그인
+  - 붙여넣기용 `wtype` 또는 `ydotool`, 클립보드용 `wl-clipboard` 설치
+
+## API 키 보호
+
+- `.env`는 `.gitignore`에 들어 있습니다.
+- `.githooks/pre-commit`이 커밋에 Google API 키 형태(`AIza...`)가 있으면 커밋을 막습니다. 클론한 뒤 한 번 켜 주세요:
+
+```bash
+git config core.hooksPath .githooks
+```

@@ -1,0 +1,141 @@
+"""Entry point: `gemini-dictation` (or `python -m gemini_dictation`)."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import threading
+import time
+from pathlib import Path
+
+from . import __version__
+from .audio import Recorder, beep, duration_seconds, is_silent, wav_to_pcm16k
+from .config import load_settings
+from .hotkey import HotkeyListener
+from .output import type_text
+from .transcriber import LiveTranscriber, make_transcriber
+
+MIN_SECONDS = 0.3
+
+
+def log(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+class Dictation:
+    def __init__(self, settings) -> None:
+        self.settings = settings
+        self.transcriber = make_transcriber(settings)
+        live = isinstance(self.transcriber, LiveTranscriber)
+        self.recorder = Recorder(on_chunk=self.transcriber.feed if live else None)
+        self.hotkey: HotkeyListener | None = None
+        self._busy = threading.Lock()
+        self._recording = False
+
+    def on_start(self) -> None:
+        if self._recording:
+            return
+        if not self._busy.acquire(blocking=False):
+            log("still transcribing the last clip; ignored")
+            return
+        self._recording = True
+        try:
+            if isinstance(self.transcriber, LiveTranscriber):
+                self.transcriber.start()
+            self.recorder.start()
+        except Exception as exc:
+            self._recording = False
+            self._busy.release()
+            log(f"could not start recording: {exc}")
+            return
+        if self.settings.beep:
+            beep(880)
+        log("recording...")
+
+    def on_stop(self) -> None:
+        if not self._recording:
+            return
+        self._recording = False
+        pcm = self.recorder.stop()
+        if self.settings.beep:
+            beep(660)
+        threading.Thread(target=self._finish, args=(pcm,), daemon=True).start()
+
+    def _finish(self, pcm: bytes) -> None:
+        try:
+            seconds = duration_seconds(pcm)
+            live = isinstance(self.transcriber, LiveTranscriber)
+            if seconds < MIN_SECONDS or is_silent(pcm):
+                log(f"no speech ({seconds:.1f}s); skipped")
+                if live:
+                    self.transcriber.finish()
+                return
+            t0 = time.monotonic()
+            text = self.transcriber.finish() if live else self.transcriber.transcribe(pcm)
+            log(f"{seconds:.1f}s audio -> {time.monotonic() - t0:.1f}s wait: {text!r}")
+            type_text(text, self.hotkey.modifiers_down if self.hotkey else None)
+        except Exception as exc:
+            log(f"transcription failed: {exc}")
+        finally:
+            self._busy.release()
+
+    def run(self) -> None:
+        s = self.settings
+        self.hotkey = HotkeyListener(s.hotkey, s.trigger, self.on_start, self.on_stop)
+        self.hotkey.start()
+        how = "hold" if s.trigger == "hold" else "press to start/stop"
+        log(f"gemini-dictation {__version__} ready: {s.hotkey} ({how}), model {s.model}, mode {s.mode}")
+        log("Ctrl+C to quit")
+        try:
+            self.hotkey.join()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            self.hotkey.stop()
+
+
+def transcribe_file(settings, path: Path) -> None:
+    """Test path: transcribe a WAV file and print the text (no hotkey, no paste)."""
+    pcm = wav_to_pcm16k(path.read_bytes())
+    transcriber = make_transcriber(settings)
+    t0 = time.monotonic()
+    if isinstance(transcriber, LiveTranscriber):
+        transcriber.start()
+        for i in range(0, len(pcm), 3200):  # 100 ms chunks, streamed in real time
+            transcriber.feed(pcm[i : i + 3200])
+            time.sleep(0.1)
+        t_end = time.monotonic()
+        text = transcriber.finish()
+        wait = time.monotonic() - t_end
+    else:
+        text = transcriber.transcribe(pcm)
+        wait = time.monotonic() - t0
+    print(f"model={settings.model} mode={settings.mode} audio={duration_seconds(pcm):.1f}s wait_after_end={wait:.1f}s")
+    print(text)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Push-to-talk dictation with the Gemini API")
+    parser.add_argument("--env-file", help="path to a .env file (default: ./.env)")
+    parser.add_argument("--model", help="override GEMINI_MODEL")
+    parser.add_argument("--mode", choices=["smart", "verbatim"], help="override DICTATION_MODE")
+    parser.add_argument("--file", type=Path, help="transcribe a WAV file and print the result, then exit")
+    args = parser.parse_args(argv)
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    settings = load_settings(args.env_file)
+    if args.model:
+        settings.model = args.model
+    if args.mode:
+        settings.mode = args.mode
+
+    if args.file:
+        transcribe_file(settings, args.file)
+    else:
+        Dictation(settings).run()
+
+
+if __name__ == "__main__":
+    main()
