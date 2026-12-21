@@ -83,3 +83,18 @@ def test_given_korean_os_when_screen_language_set_to_english_then_text_switches_
 
     # Then: English first, then Korean again from the OS
     assert (english, automatic) == ("Quit", "종료")
+
+
+def test_given_app_source_when_scanned_then_every_text_it_asks_for_exists():
+    # Given: every fixed t("key") call in the app's modules
+    import pathlib
+
+    source = "".join(p.read_text(encoding="utf-8") for p in pathlib.Path(i18n.__file__).parent.glob("*.py")
+                     if not p.name.endswith("_test.py"))
+    asked = set(re.findall(r"(?<![\w.])t\(\s*[\"']([\w.]+)[\"']", source))
+
+    # When: each key is looked up
+    missing = sorted(key for key in asked if key not in i18n.STRINGS)
+
+    # Then: none is missing (a missing one would crash that screen)
+    assert asked and missing == []

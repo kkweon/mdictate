@@ -60,14 +60,20 @@ def _source():
 
 
 class Updater:
-    """Background update checks. on_ready(version) is called when an update is downloaded."""
+    """Background update checks. on_ready(version) is called when an update is downloaded.
+
+    status, as the settings window shows it: "unavailable" (not an installed copy), "idle",
+    "checking", "downloading <version>", "ready <version>", "latest" or "failed".
+    """
 
     def __init__(self, log: Callable[[str], None], on_ready: Callable[[str], None]) -> None:
         self._log = log
         self._on_ready = on_ready
         self._stop = threading.Event()
+        self._checking = threading.Lock()
         self._pending = None
         self._manager = None
+        self.status = "idle" if is_installed_build() else "unavailable"
 
     @property
     def current_version(self) -> str:
@@ -97,21 +103,35 @@ class Updater:
             if self._stop.wait(CHECK_EVERY_SECONDS):
                 return
 
+    def request_check(self) -> None:
+        """Check now, in the background (the settings window's "Check for updates")."""
+        if self._manager is not None:
+            threading.Thread(target=self.check_now, daemon=True).start()
+
     def check_now(self) -> None:
         if self._manager is None or self._pending is not None:
             return
+        if not self._checking.acquire(blocking=False):
+            return  # a check is already running
         try:
+            self.status = "checking"
             info = self._manager.check_for_updates()
             if info is None:
+                self.status = "latest"
                 return
             version = info.TargetFullRelease.Version
+            self.status = f"downloading {version}"
             self._log(f"downloading update {version}")
             self._manager.download_updates(info)
             self._pending = info
+            self.status = f"ready {version}"
             self._log(f"update {version} ready; applies at next start")
             self._on_ready(version)
         except Exception as exc:  # offline, feed missing, rate limit: try again later
+            self.status = "failed"
             self._log(f"update check failed: {exc}")
+        finally:
+            self._checking.release()
 
     def apply_and_restart(self) -> None:
         if self._manager is not None and self._pending is not None:

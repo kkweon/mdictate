@@ -10,16 +10,17 @@ from __future__ import annotations
 import sys
 import threading
 import tkinter as tk
+from typing import NamedTuple
 from tkinter import messagebox, ttk
 
-from . import __version__, config
+from . import __version__, changelog, config
+from .hotkey import capture_hotkey
 from .i18n import set_language, t
 
 # Every setting the window edits. Each must have an environment-variable fallback in
 # config.ENV_NAMES and vice versa (checked by settings_ui_test.py).
 FIELDS = ("hotkey", "trigger", "model", "mode", "languages", "vocabulary", "beep", "overlay", "tray", "ui_language")
 UI_LANGUAGES = {"auto": None, "ko": "한국어", "en": "English"}  # None: translated "automatic"
-from .hotkey import capture_hotkey
 
 MODELS = ["gemini-transcribe-1", "gemini-transcribe-live-1", "gemini-3.5-flash-lite"]
 SETTINGS_PORT = 47822  # localhost: only one settings window at a time
@@ -71,7 +72,53 @@ def _mask(key: str) -> str:
     return f"…{key[-4:]}" if len(key) >= 4 else t("settings.short_value")
 
 
+class UpdateView(NamedTuple):
+    text: str  # the line next to the button
+    button: str  # "Check for updates" or "Update to x.y.z"
+    enabled: bool
+    version: str  # the version the button installs; "" when it only checks
+
+
+def update_view(status: str | None, current: str) -> UpdateView:
+    """What the update row shows for the app's update status (None: the app is not running).
+
+    The "Update to x.y.z" button appears only once a new version has been downloaded.
+    """
+    word, _, version = (status or "").partition(" ")
+    now = t("update.current", version=current)
+    check = t("update.check")
+    if status is None:
+        return UpdateView(f"{now} · {t('update.app_off')}", check, False, "")
+    if word == "ready":
+        return UpdateView(t("update.ready", version=version), t("update.apply", version=version), True, version)
+    busy = {
+        "checking": t("update.checking"),
+        "downloading": t("update.downloading", version=version),
+        "applying": t("update.applying"),
+        "unavailable": f"{now} · {t('update.unavailable')}",
+    }
+    if word in busy:
+        return UpdateView(busy[word], check, False, "")
+    done = {"latest": f"{now} · {t('update.latest')}", "failed": t("update.failed")}
+    return UpdateView(done.get(word, now), check, True, "")
+
+
+def _windows_dark_mode() -> bool:
+    """True when Windows apps use the dark theme (Settings > Personalization > Colors)."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+            return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
+    except OSError:
+        return False
+
+
 class SettingsWindow:
+    WIDTH_HINT = 400  # wrap length of the grey hint lines, in pixels
+
     def __init__(self, send_control) -> None:
         self._send = send_control
         self.current = config.resolve(require_key=False)
@@ -81,110 +128,157 @@ class SettingsWindow:
         self.root = tk.Tk()
         self.root.title(t("settings.title", version=__version__))
         self.root.resizable(False, False)
-        frm = ttk.Frame(self.root, padding=16)
-        frm.grid()
-        row = 0
+        self._apply_theme()
 
-        def section(text: str) -> None:
-            nonlocal row
-            ttk.Label(frm, text=text, font=("", 10, "bold")).grid(row=row, column=0, columnspan=3, sticky="w", pady=(10, 2))
-            row += 1
+        outer = ttk.Frame(self.root, padding=(22, 16, 22, 18))
+        outer.pack(fill="both", expand=True)
+        header = ttk.Frame(outer)
+        header.pack(fill="x")
+        ttk.Label(header, text="mdictate", style="Title.TLabel").pack(side="left")
+        ttk.Label(header, text=f"v{__version__}", style="Hint.TLabel").pack(side="left", padx=(8, 0), pady=(8, 0))
 
-        def hint(text: str) -> None:
-            nonlocal row
-            ttk.Label(frm, text=text, foreground="#666").grid(row=row, column=1, columnspan=2, sticky="w")
-            row += 1
+        # Two columns: what you change often on the left, set-once things on the right.
+        body = ttk.Frame(outer)
+        body.pack(fill="both", expand=True, pady=(6, 0))
+        left, right = ttk.Frame(body, width=440), ttk.Frame(body, width=440)
+        left.grid(row=0, column=0, sticky="nw", padx=(0, 36))
+        right.grid(row=0, column=1, sticky="nw")
 
-        # API key ------------------------------------------------------------------
-        section(t("settings.key_section"))
-        self.key_var = tk.StringVar()
-        ttk.Label(frm, text=t("settings.new_key")).grid(row=row, column=0, sticky="w")
-        ttk.Entry(frm, textvariable=self.key_var, show="•", width=44).grid(row=row, column=1, sticky="we")
-        ttk.Button(frm, text=t("settings.check_key"), command=self.check_key).grid(row=row, column=2, padx=(6, 0))
-        row += 1
-        self.key_status = tk.StringVar(value=self._key_status())
-        ttk.Label(frm, textvariable=self.key_status, foreground="#666").grid(row=row, column=1, sticky="w")
-        ttk.Button(frm, text=t("settings.delete_key"), command=self.delete_key).grid(row=row, column=2, padx=(6, 0))
-        row += 1
-        hint(t("settings.key_hint"))
+        def card(parent, title: str) -> ttk.Frame:
+            ttk.Label(parent, text=title, style="Section.TLabel").pack(anchor="w", pady=(14, 6))
+            frame = ttk.Frame(parent)
+            frame.pack(fill="x")
+            frame.columnconfigure(1, weight=1, minsize=250)
+            return frame
 
-        # Hotkey -------------------------------------------------------------------
-        section(t("settings.hotkey_section"))
+        def label(frame, row: int, text: str, sticky: str = "w") -> None:
+            ttk.Label(frame, text=text).grid(row=row, column=0, sticky=sticky, padx=(0, 18), pady=5)
+
+        def hint(frame, row: int, text: str, column: int = 1) -> None:
+            ttk.Label(frame, text=text, style="Hint.TLabel", wraplength=self.WIDTH_HINT, justify="left").grid(
+                row=row, column=column, columnspan=3 - column, sticky="w", pady=(0, 4))
+
+        # Dictation ---------------------------------------------------------------------
+        c = card(left, t("section.dictation"))
         self.hotkey_var = tk.StringVar(value=self.current.hotkey)
         self.hotkey_text = tk.StringVar(value=_label(self.current.hotkey))
-        ttk.Label(frm, text=t("settings.hotkey")).grid(row=row, column=0, sticky="w")
-        ttk.Label(frm, textvariable=self.hotkey_text, font=("", 11, "bold")).grid(row=row, column=1, sticky="w")
-        self.capture_btn = ttk.Button(frm, text=t("settings.capture"), command=self.capture)
-        self.capture_btn.grid(row=row, column=2, padx=(6, 0))
-        row += 1
-        hint(t("settings.default", value=_label(self.fallback.hotkey)))
+        label(c, 0, t("settings.hotkey"))
+        ttk.Label(c, textvariable=self.hotkey_text, style="Strong.TLabel").grid(row=0, column=1, sticky="w")
+        self.capture_btn = ttk.Button(c, text=t("settings.change"), command=self.capture)
+        self.capture_btn.grid(row=0, column=2, sticky="e")
         self.trigger_var = tk.StringVar(value=self.current.trigger)
-        ttk.Label(frm, text=t("settings.trigger")).grid(row=row, column=0, sticky="w")
-        box = ttk.Frame(frm)
-        box.grid(row=row, column=1, columnspan=2, sticky="w")
-        ttk.Radiobutton(box, text=t("settings.toggle"), value="toggle", variable=self.trigger_var).pack(side="left")
-        ttk.Radiobutton(box, text=t("settings.hold"), value="hold", variable=self.trigger_var).pack(side="left", padx=8)
-        row += 1
-
-        # Transcription ------------------------------------------------------------
-        section(t("settings.dictation_section"))
+        label(c, 1, t("settings.trigger"))
+        box = ttk.Frame(c)
+        box.grid(row=1, column=1, columnspan=2, sticky="w")
+        ttk.Radiobutton(box, text=t("settings.toggle"), value="toggle", variable=self.trigger_var).pack(anchor="w")
+        ttk.Radiobutton(box, text=t("settings.hold"), value="hold", variable=self.trigger_var).pack(anchor="w")
         self.model_var = tk.StringVar(value=self.current.model)
-        ttk.Label(frm, text=t("settings.model")).grid(row=row, column=0, sticky="w")
-        ttk.Combobox(frm, textvariable=self.model_var, values=MODELS, width=42).grid(row=row, column=1, sticky="we")
-        row += 1
-        hint(t("settings.model_hint"))
+        label(c, 2, t("settings.model"))
+        ttk.Combobox(c, textvariable=self.model_var, values=MODELS).grid(row=2, column=1, columnspan=2, sticky="we")
+        hint(c, 3, t("settings.model_hint"))
         self.mode_var = tk.StringVar(value=self.current.mode)
-        ttk.Label(frm, text=t("settings.mode")).grid(row=row, column=0, sticky="w")
-        box = ttk.Frame(frm)
-        box.grid(row=row, column=1, columnspan=2, sticky="w")
+        label(c, 4, t("settings.mode"))
+        box = ttk.Frame(c)
+        box.grid(row=4, column=1, columnspan=2, sticky="w")
         ttk.Radiobutton(box, text=t("settings.smart"), value="smart", variable=self.mode_var).pack(side="left")
-        ttk.Radiobutton(box, text=t("settings.verbatim"), value="verbatim", variable=self.mode_var).pack(side="left", padx=8)
-        row += 1
-        self.lang_var = tk.StringVar(value=", ".join(self.current.languages))
-        ttk.Label(frm, text=t("settings.languages")).grid(row=row, column=0, sticky="w")
-        ttk.Entry(frm, textvariable=self.lang_var, width=44).grid(row=row, column=1, sticky="we")
-        row += 1
-        hint(t("settings.languages_hint"))
-        ttk.Label(frm, text=t("settings.vocabulary")).grid(row=row, column=0, sticky="nw")
-        self.vocab_text = tk.Text(frm, width=44, height=4)
-        self.vocab_text.insert("1.0", "\n".join(self.current.vocabulary))
-        self.vocab_text.grid(row=row, column=1, sticky="we")
-        row += 1
-        hint(t("settings.vocabulary_hint"))
+        ttk.Radiobutton(box, text=t("settings.verbatim"), value="verbatim", variable=self.mode_var).pack(side="left", padx=(14, 0))
 
-        # Behaviour ------------------------------------------------------------------
-        section(t("settings.other_section"))
-        self.beep_var = tk.BooleanVar(value=self.current.beep)
-        ttk.Checkbutton(frm, text=t("settings.beep"), variable=self.beep_var).grid(row=row, column=1, sticky="w")
-        row += 1
-        self.overlay_var = tk.BooleanVar(value=self.current.overlay)
-        ttk.Checkbutton(frm, text=t("settings.overlay"), variable=self.overlay_var).grid(row=row, column=1, sticky="w")
-        row += 1
+        # Accuracy ----------------------------------------------------------------------
+        c = card(left, t("section.accuracy"))
+        self.lang_var = tk.StringVar(value=", ".join(self.current.languages))
+        label(c, 0, t("settings.languages"))
+        ttk.Entry(c, textvariable=self.lang_var).grid(row=0, column=1, columnspan=2, sticky="we")
+        hint(c, 1, t("settings.languages_hint"))
+        label(c, 2, t("settings.vocabulary"), sticky="nw")
+        self.vocab_text = tk.Text(c, height=5, width=30, wrap="word", **self._text_colors)
+        self.vocab_text.insert("1.0", "\n".join(self.current.vocabulary))
+        self.vocab_text.grid(row=2, column=1, columnspan=2, sticky="we", pady=5)
+        hint(c, 3, t("settings.vocabulary_hint"))
+
+        # API key -----------------------------------------------------------------------
+        c = card(right, t("section.key"))
+        self.key_status = tk.StringVar(value=self._key_status())
+        ttk.Label(c, textvariable=self.key_status).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 6))
+        self.key_var = tk.StringVar()
+        label(c, 1, t("settings.new_key"))
+        ttk.Entry(c, textvariable=self.key_var, show="•").grid(row=1, column=1, sticky="we")
+        ttk.Button(c, text=t("settings.check_key"), command=self.check_key).grid(row=1, column=2, sticky="e", padx=(8, 0))
+        hint(c, 2, t("settings.new_key_hint"))
+        self.delete_btn = ttk.Button(c, text=t("settings.delete_key"), command=self.delete_key)
+        if config.get_stored_api_key():  # only when there is something to delete
+            self.delete_btn.grid(row=3, column=1, sticky="w", pady=(4, 0))
+
+        # General -----------------------------------------------------------------------
+        c = card(right, t("section.general"))
+        self._ui_names = {code: name or t("settings.ui_auto") for code, name in UI_LANGUAGES.items()}
+        self.ui_language_var = tk.StringVar(value=self._ui_names[self.current.ui_language])
+        label(c, 0, t("settings.ui_language"))
+        ttk.Combobox(c, textvariable=self.ui_language_var, values=list(self._ui_names.values()),
+                     state="readonly", width=24).grid(row=0, column=1, columnspan=2, sticky="w")
         from . import autostart
 
         self._autostart = autostart
+        self.overlay_var = tk.BooleanVar(value=self.current.overlay)
+        self.beep_var = tk.BooleanVar(value=self.current.beep)
         self.autostart_var = tk.BooleanVar(value=autostart.is_installed())
-        ttk.Checkbutton(frm, text=t("settings.autostart"), variable=self.autostart_var).grid(row=row, column=1, sticky="w")
-        row += 1
         self.tray_var = tk.BooleanVar(value=self.current.tray)
-        ttk.Checkbutton(frm, text=t("settings.tray"), variable=self.tray_var).grid(row=row, column=1, sticky="w")
-        row += 1
-        hint(t("settings.tray_hint"))
-        self._ui_names = {code: name or t("settings.ui_auto") for code, name in UI_LANGUAGES.items()}
-        self.ui_language_var = tk.StringVar(value=self._ui_names[self.current.ui_language])
-        ttk.Label(frm, text=t("settings.ui_language")).grid(row=row, column=0, sticky="w")
-        ttk.Combobox(frm, textvariable=self.ui_language_var, values=list(self._ui_names.values()),
-                     state="readonly", width=24).grid(row=row, column=1, sticky="w")
-        row += 1
-        ttk.Label(frm, text=t("settings.version", version=__version__), foreground="#999").grid(row=row, column=0, columnspan=3, sticky="w", pady=(10, 0))
-        row += 1
-        ttk.Label(frm, text=t("settings.file", path=config.settings_file()), foreground="#999").grid(row=row, column=0, columnspan=3, sticky="w")
-        row += 1
+        switches = [
+            (self.overlay_var, t("settings.overlay"), None),
+            (self.beep_var, t("settings.beep"), None),
+            (self.autostart_var, t("settings.autostart"), None),
+            (self.tray_var, t("settings.tray"), t("settings.tray_hint")),
+        ]
+        row = 1
+        for var, text, note in switches:
+            ttk.Checkbutton(c, text=text, variable=var, style="Switch.TCheckbutton").grid(
+                row=row, column=0, columnspan=3, sticky="w", pady=4)
+            row += 1
+            if note:
+                hint(c, row, note, column=0)
+                row += 1
 
-        buttons = ttk.Frame(frm)
-        buttons.grid(row=row, column=0, columnspan=3, sticky="e", pady=(12, 0))
+        # Updates -----------------------------------------------------------------------
+        c = card(right, t("section.update"))
+        self.update_text = tk.StringVar(value=t("update.current", version=__version__))
+        ttk.Label(c, textvariable=self.update_text, wraplength=self.WIDTH_HINT, justify="left").grid(row=0, column=0, columnspan=2, sticky="w")
+        self.update_btn = ttk.Button(c, text=t("update.check"), command=self.check_update)
+        self.update_btn.grid(row=0, column=2, sticky="e")
+        self._update_version = ""
+        if changelog.find_file():
+            ttk.Button(c, text=t("update.whats_new"), command=self.show_changelog).grid(
+                row=1, column=0, columnspan=3, sticky="w", pady=(8, 0))
+
+        # Save / Cancel -----------------------------------------------------------------
+        buttons = ttk.Frame(outer)
+        buttons.pack(fill="x", pady=(18, 0))
         ttk.Button(buttons, text=t("settings.cancel"), command=self.root.destroy).pack(side="right")
-        ttk.Button(buttons, text=t("settings.save"), command=self.save).pack(side="right", padx=6)
+        ttk.Button(buttons, text=t("settings.save"), style="Accent.TButton", command=self.save).pack(side="right", padx=(0, 8))
+
+        self.root.after(200, self._poll_update)
+
+    def _apply_theme(self) -> None:
+        """Windows 11 look (Sun Valley), light or dark like the OS; plain ttk if unavailable."""
+        dark = _windows_dark_mode()
+        try:
+            import sv_ttk
+
+            sv_ttk.set_theme("dark" if dark else "light", self.root)
+        except Exception:
+            pass
+        grey, accent = ("#a7a7a7", "#60cdff") if dark else ("#6b6b6b", "#005fb8")  # Windows 11 palette
+        base = ("Segoe UI", 10) if sys.platform == "win32" else ("", 10)
+        style = ttk.Style(self.root)
+        style.configure("Title.TLabel", font=(base[0], 18, "bold"))
+        style.configure("Section.TLabel", font=(base[0], 11, "bold"))
+        style.configure("Strong.TLabel", font=(base[0], 11, "bold"))
+        style.configure("Hint.TLabel", font=(base[0], 9), foreground=grey)
+        self._text_colors = (
+            {"bg": "#2b2b2b", "fg": "#f3f3f3", "insertbackground": "#f3f3f3", "relief": "flat", "highlightthickness": 1,
+             "highlightbackground": "#3d3d3d", "highlightcolor": accent, "font": base}
+            if dark else
+            {"bg": "#ffffff", "fg": "#1b1b1b", "insertbackground": "#1b1b1b", "relief": "flat", "highlightthickness": 1,
+             "highlightbackground": "#d6d6d6", "highlightcolor": accent, "font": base}
+        )
 
     # Actions --------------------------------------------------------------------
     def _key_status(self) -> str:
@@ -238,6 +332,7 @@ class SettingsWindow:
         if messagebox.askyesno(t("settings.delete_key"), t("settings.confirm_delete")):
             config.delete_stored_api_key()
             self.key_status.set(self._key_status())
+            self.delete_btn.grid_remove()
 
     def save(self) -> None:
         fb = self.fallback
@@ -285,6 +380,48 @@ class SettingsWindow:
         note = t("settings.applied_now") if running else t("settings.applied_later")
         messagebox.showinfo(t("settings.save"), t("settings.saved", note=note))
         self.root.destroy()
+
+    # Updates ----------------------------------------------------------------------
+    def _poll_update(self) -> None:
+        """Ask the running app for its update status once a second while the window is open."""
+        self._show_update(self._send("update-status"))
+        self.root.after(1000, self._poll_update)
+
+    def _show_update(self, status: str | None) -> None:
+        view = update_view(status, __version__)
+        self.update_text.set(view.text)
+        self._update_version = view.version
+        self.update_btn.config(text=view.button, style="Accent.TButton" if view.version else "TButton",
+                               state="normal" if view.enabled else "disabled")
+
+    def check_update(self) -> None:
+        if self._update_version:
+            self._send("update-apply")
+            self._show_update("applying")
+            self.root.after(2500, self.root.destroy)  # the app restarts into the new version
+        else:
+            self._send("update-check")
+            self._show_update("checking")
+
+    def show_changelog(self) -> None:
+        path = changelog.find_file()
+        if path is None:
+            return
+        win = tk.Toplevel(self.root)
+        win.title(t("update.whats_new_title"))
+        win.geometry("520x460")
+        text = tk.Text(win, wrap="word", padx=16, pady=12, **self._text_colors)
+        bar = ttk.Scrollbar(win, command=text.yview)
+        text.configure(yscrollcommand=bar.set)
+        bar.pack(side="right", fill="y")
+        text.pack(fill="both", expand=True)
+        family = self._text_colors["font"][0]
+        text.tag_configure("version", font=(family, 13, "bold"), spacing1=12, spacing3=4)
+        text.tag_configure("section", font=(family, 10, "bold"), spacing1=6, spacing3=2)
+        text.tag_configure("change", lmargin1=12, lmargin2=24, spacing3=2)
+        for kind, line in changelog.entries(path.read_text(encoding="utf-8")):
+            text.insert("end", ("• " if kind == "change" else "") + line + "\n", kind)
+        text.configure(state="disabled")
 
     def bring_to_front(self) -> None:
         self.root.deiconify()

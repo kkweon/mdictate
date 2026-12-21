@@ -14,7 +14,7 @@ flowchart LR
     D --> OUT["output.py<br/>붙여넣기"]
     D --> TRAY["tray.py<br/>트레이 아이콘"]
     D --> OV["overlay.py<br/>커서 옆 상태 표시"]
-    CS["ControlServer<br/>(app.py)"] -->|stop / reload / pause / resume| D
+    CS["ControlServer<br/>(app.py)"] -->|stop / reload / pause / resume / update-*| D
   end
   CFG["config.py<br/>설정 읽기"] --> D
   UI["settings_ui.py<br/>설정 창 (별도 프로세스)"] -->|저장| FILES[("settings.json<br/>+ 비밀번호 저장소")]
@@ -37,6 +37,7 @@ flowchart LR
 | `output.py` | 클립보드에 넣고 붙여넣기, 원래 클립보드 복원 | Ctrl+V / Cmd+V / wtype·ydotool |
 | `tray.py` | 상태 아이콘과 메뉴 (설정, 로그, 종료) | pystray가 처리 |
 | `i18n.py` | 화면 문구 전부 (한국어·영어 쌍), 운영체제 표시 언어로 고름 | 없음 (빠진 번역은 테스트가 잡음) |
+| `changelog.py` | CHANGELOG.md(semantic-release가 씀, 설치 파일에 포함)를 "변경 내역 보기"용 줄로 바꿈 | 없음 |
 | `overlay.py` | 커서 옆 작은 표시: 듣는 중(빨강, 마이크 막대) / 받아쓰는 중(주황). 포커스를 뺏지 않고 클릭은 통과 | 자기 스레드의 Tk 창, 오류 나면 끄고 로그만 남김 (받아쓰기는 계속) |
 | `settings_ui.py` | 설정 창 (tkinter) | 없음 |
 | `autostart.py` | 로그인 시 자동 실행 등록·해제 | 시작프로그램 바로가기 / launchd / systemd |

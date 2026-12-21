@@ -90,3 +90,12 @@ jobs:
           vpk upload github --repoUrl $env:REPO_URL --token "${{ secrets.GITHUB_TOKEN }}" `
             --outputDir packaging/releases --tag $env:TAG --merge --publish
           if ($LASTEXITCODE) { throw 'upload failed' }
+      - name: Put the install steps (Korean, English, Chinese) at the top of the release notes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $changes = gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json body --jq .body
+          $steps = Get-Content packaging/install_steps.md -Raw -Encoding utf8
+          Set-Content notes.md ($steps + $changes) -Encoding utf8
+          gh release edit $env:TAG --repo $env:GITHUB_REPOSITORY --notes-file notes.md

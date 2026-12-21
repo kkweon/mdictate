@@ -65,10 +65,15 @@ def _send_control(command: str) -> str | None:
         return None
 
 
+# Commands the settings window sends: apply settings, release the hotkey while it records a new
+# one, and the update row (status / check now / apply now).
+COMMANDS = ("reload", "pause", "resume", "update-status", "update-check", "update-apply")
+
+
 class ControlServer:
     def __init__(self, on_stop, on_command=None) -> None:
         self._on_stop = on_stop
-        self._on_command = on_command  # reload / pause / resume
+        self._on_command = on_command  # returns the reply text (or None for "ok")
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if sys.platform == "win32":
             self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
@@ -84,9 +89,9 @@ class ControlServer:
                 if command == "stop":
                     conn.sendall(b"stopping")
                     self._on_stop()
-                elif command in ("reload", "pause", "resume") and self._on_command:
-                    conn.sendall(b"ok")
-                    self._on_command(command)
+                elif command in COMMANDS and self._on_command:
+                    reply = self._on_command(command)
+                    conn.sendall((reply or "ok").encode())
                 else:
                     conn.sendall(f"running pid {os.getpid()}".encode())
 
@@ -129,13 +134,20 @@ class Dictation:
                 pass
 
     # Control commands from the settings window ---------------------------------------
-    def on_command(self, command: str) -> None:
+    def on_command(self, command: str) -> str | None:
         if command == "pause" and self.hotkey:
             self.hotkey.pause()
         elif command == "resume" and self.hotkey:
             self.hotkey.resume()
         elif command == "reload":
             threading.Thread(target=self.reload, daemon=True).start()
+        elif command == "update-status":
+            return self.updater.status if self.updater else "unavailable"
+        elif command == "update-check" and self.updater:
+            self.updater.request_check()
+        elif command == "update-apply":
+            threading.Thread(target=self._apply_update, daemon=True).start()
+        return None
 
     def reload(self) -> None:
         try:
