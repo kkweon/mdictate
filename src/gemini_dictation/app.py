@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import socket
 import sys
 import threading
 import time
@@ -16,12 +18,75 @@ from .output import type_text
 from .transcriber import LiveTranscriber, make_transcriber
 
 MIN_SECONDS = 0.3
+MAX_SECONDS = 300  # a stuck recording stops by itself after 5 minutes
+CONTROL_PORT = 47821  # localhost only: one running copy, and `--stop` / `--status`
+
+_log_file = None
+
+
+def log_path() -> Path:
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home()))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library/Logs"
+    else:
+        base = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    return base / "gemini-dictation" / "gemini-dictation.log"
 
 
 def log(msg: str) -> None:
-    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+    line = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}"
+    if _log_file is not None:
+        _log_file.write(line + "\n")
+        _log_file.flush()
+    elif sys.stdout is not None:
+        print(line, flush=True)
 
 
+def _open_log_if_windowless() -> None:
+    """pythonw / launchd / systemd runs have no console: write the log to a file instead."""
+    global _log_file
+    if sys.stdout is None or not sys.stdout.isatty():
+        path = log_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path.stat().st_size > 1_000_000:
+            path.replace(path.with_suffix(".log.old"))
+        _log_file = open(path, "a", encoding="utf-8")
+
+
+# Single instance + control -------------------------------------------------------
+def _send_control(command: str) -> str | None:
+    try:
+        with socket.create_connection(("127.0.0.1", CONTROL_PORT), timeout=2) as conn:
+            conn.sendall(command.encode())
+            return conn.recv(1024).decode()
+    except OSError:
+        return None
+
+
+class ControlServer:
+    def __init__(self, on_stop) -> None:
+        self._on_stop = on_stop
+        self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if sys.platform == "win32":
+            self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        self._sock.bind(("127.0.0.1", CONTROL_PORT))  # raises OSError if another copy runs
+        self._sock.listen()
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self) -> None:
+        while True:
+            conn, _ = self._sock.accept()
+            with conn:
+                command = conn.recv(64).decode().strip()
+                if command == "stop":
+                    conn.sendall(b"stopping")
+                    self._on_stop()
+                else:
+                    conn.sendall(f"running pid {os.getpid()}".encode())
+
+
+# Dictation -------------------------------------------------------------------------
 class Dictation:
     def __init__(self, settings) -> None:
         self.settings = settings
@@ -31,6 +96,7 @@ class Dictation:
         self.hotkey: HotkeyListener | None = None
         self._busy = threading.Lock()
         self._recording = False
+        self._timer: threading.Timer | None = None
 
     def on_start(self) -> None:
         if self._recording:
@@ -48,14 +114,25 @@ class Dictation:
             self._busy.release()
             log(f"could not start recording: {exc}")
             return
+        self._timer = threading.Timer(MAX_SECONDS, self._auto_stop)
+        self._timer.daemon = True
+        self._timer.start()
         if self.settings.beep:
             beep(880)
         log("recording...")
+
+    def _auto_stop(self) -> None:
+        log(f"recording hit the {MAX_SECONDS}s limit; stopping")
+        if self.hotkey:
+            self.hotkey.reset()
+        self.on_stop()
 
     def on_stop(self) -> None:
         if not self._recording:
             return
         self._recording = False
+        if self._timer:
+            self._timer.cancel()
         pcm = self.recorder.stop()
         if self.settings.beep:
             beep(660)
@@ -82,16 +159,21 @@ class Dictation:
     def run(self) -> None:
         s = self.settings
         self.hotkey = HotkeyListener(s.hotkey, s.trigger, self.on_start, self.on_stop)
+        try:
+            ControlServer(on_stop=self.hotkey.stop)
+        except OSError:
+            log("another copy is already running; exiting")
+            return
         self.hotkey.start()
         how = "hold" if s.trigger == "hold" else "press to start/stop"
         log(f"gemini-dictation {__version__} ready: {s.hotkey} ({how}), model {s.model}, mode {s.mode}")
-        log("Ctrl+C to quit")
         try:
             self.hotkey.join()
         except KeyboardInterrupt:
             pass
         finally:
             self.hotkey.stop()
+            log("stopped")
 
 
 def transcribe_file(settings, path: Path) -> None:
@@ -120,12 +202,43 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--model", help="override GEMINI_MODEL")
     parser.add_argument("--mode", choices=["smart", "verbatim"], help="override DICTATION_MODE")
     parser.add_argument("--file", type=Path, help="transcribe a WAV file and print the result, then exit")
+    parser.add_argument("--install-autostart", action="store_true", help="start at login (and start now)")
+    parser.add_argument("--uninstall-autostart", action="store_true", help="stop starting at login")
+    parser.add_argument("--stop", action="store_true", help="stop the running copy")
+    parser.add_argument("--status", action="store_true", help="show whether a copy is running")
     args = parser.parse_args(argv)
 
-    if hasattr(sys.stdout, "reconfigure"):
+    if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    settings = load_settings(args.env_file)
+    if args.status:
+        print(_send_control("status") or "not running")
+        print(f"log: {log_path()}")
+        return
+    if args.stop:
+        print(_send_control("stop") or "not running")
+        return
+    if args.install_autostart or args.uninstall_autostart:
+        from . import autostart
+
+        if args.uninstall_autostart:
+            _send_control("stop")
+            print(f"removed start-at-login: {autostart.uninstall()}")
+        else:
+            if _send_control("status"):
+                _send_control("stop")
+                time.sleep(1)
+            print(f"registered start-at-login: {autostart.install()}")
+            print(f"log: {log_path()}")
+        return
+
+    if not args.file:
+        _open_log_if_windowless()
+    try:
+        settings = load_settings(args.env_file)
+    except SystemExit as exc:
+        log(f"cannot start: {exc}")
+        raise
     if args.model:
         settings.model = args.model
     if args.mode:
@@ -133,8 +246,12 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.file:
         transcribe_file(settings, args.file)
-    else:
+        return
+    try:
         Dictation(settings).run()
+    except Exception as exc:
+        log(f"crashed: {exc!r}")
+        raise
 
 
 if __name__ == "__main__":

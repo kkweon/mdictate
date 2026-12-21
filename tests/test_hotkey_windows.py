@@ -70,16 +70,39 @@ def test_plain_h_and_other_win_combos_pass(monkeypatch):
     assert events == []
 
 
+def _drain(listener):
+    import time
+
+    deadline = time.monotonic() + 2
+    while not listener._work.empty() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    time.sleep(0.05)
+
+
 def test_hold_and_toggle_triggers():
+    """Callbacks run on a worker thread, so the keyboard hook itself returns immediately."""
+    import threading
+
     from gemini_dictation.hotkey import HotkeyListener
 
     events = []
-    hold = HotkeyListener("<cmd>+h", "hold", lambda: events.append("start"), lambda: events.append("stop"))
+    hook_thread = threading.get_ident()
+
+    def record(name):
+        def cb():
+            assert threading.get_ident() != hook_thread
+            events.append(name)
+
+        return cb
+
+    hold = HotkeyListener("<cmd>+h", "hold", record("start"), record("stop"))
     hold._combo_pressed(); hold._combo_pressed(); hold._combo_released()
+    _drain(hold)
     assert events == ["start", "stop"]
 
     events.clear()
-    toggle = HotkeyListener("<cmd>+h", "toggle", lambda: events.append("start"), lambda: events.append("stop"))
+    toggle = HotkeyListener("<cmd>+h", "toggle", record("start"), record("stop"))
     toggle._combo_pressed(); toggle._combo_released()
     toggle._combo_pressed(); toggle._combo_released()
+    _drain(toggle)
     assert events == ["start", "stop"]

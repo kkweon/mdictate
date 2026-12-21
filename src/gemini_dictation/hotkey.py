@@ -9,6 +9,7 @@ Linux Wayland: evdev, reading the keyboard device directly (needs the `input` gr
 from __future__ import annotations
 
 import os
+import queue
 import sys
 import threading
 from typing import Callable
@@ -50,12 +51,28 @@ class HotkeyListener:
     def __init__(self, spec: str, trigger: str, on_start: Callback, on_stop: Callback) -> None:
         self.spec = spec
         self.trigger = trigger
-        self._on_start = on_start
-        self._on_stop = on_stop
+        # The keyboard hook must return within a few hundred ms or Windows silently drops it.
+        # So the hook only queues work; a worker thread runs the (slow) start/stop callbacks.
+        self._work: queue.Queue[Callback] = queue.Queue()
+        threading.Thread(target=self._worker, daemon=True).start()
+        self._on_start = lambda: self._work.put(on_start)
+        self._on_stop = lambda: self._work.put(on_stop)
         self._mods, self._main = parse_hotkey(spec)
         self._combo_down = False
         self._recording = False
         self._backend = None
+
+    def _worker(self) -> None:
+        while True:
+            job = self._work.get()
+            try:
+                job()
+            except Exception as exc:  # keep the worker alive
+                print(f"hotkey callback failed: {exc}", flush=True)
+
+    def reset(self) -> None:
+        """Forget the recording state (used when the app stops a recording by itself)."""
+        self._recording = False
 
     # Shared trigger logic ---------------------------------------------------
     def _combo_pressed(self) -> None:

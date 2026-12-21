@@ -31,6 +31,27 @@ gemini-dictation --file sample.wav
 gemini-dictation --file sample.wav --model gemini-transcribe-live-1 --mode verbatim
 ```
 
+## 로그인할 때 자동 실행
+
+```bash
+gemini-dictation --install-autostart     # 등록하고 지금 바로 백그라운드로 시작
+gemini-dictation --status                # 실행 중인지, 로그 파일 위치
+gemini-dictation --stop                  # 지금 실행 중인 것 끄기
+gemini-dictation --uninstall-autostart   # 자동 실행 해제
+```
+
+| OS | 방식 |
+|---|---|
+| Windows | 시작프로그램 폴더의 바로가기 → `pythonw.exe` (콘솔 창 없음) |
+| macOS | launchd LaunchAgent `~/Library/LaunchAgents/com.github.kkweon.gemini-dictation.plist` |
+| Linux | systemd 사용자 서비스 `~/.config/systemd/user/gemini-dictation.service` (`graphical-session.target`) |
+
+- 한 번에 하나만 실행됩니다. 두 번째로 켜면 바로 종료합니다 (localhost 47821 포트 사용).
+- 백그라운드 실행 로그: Windows `%LOCALAPPDATA%\gemini-dictation\gemini-dictation.log`,
+  macOS `~/Library/Logs/gemini-dictation/`, Linux `~/.local/state/gemini-dictation/`
+- macOS·Linux의 자동 실행은 셸 환경변수를 물려받지 않습니다. API 키를 `.env`에 넣어 두세요.
+- 녹음이 5분을 넘으면 저절로 끝납니다.
+
 ## 설정 (`.env` 또는 환경변수)
 
 | 이름 | 기본값 | 뜻 |
