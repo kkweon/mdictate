@@ -16,7 +16,7 @@ import threading
 from typing import Callable
 
 # Where releases are published. DICTATION_UPDATE_URL overrides it (a URL or a local folder).
-DEFAULT_UPDATE_URL = "https://github.com/kkweon/gemini-dictation-releases"
+DEFAULT_UPDATE_URL = "https://github.com/kkweon/gemini-dictation"
 CHECK_EVERY_SECONDS = 6 * 3600
 
 

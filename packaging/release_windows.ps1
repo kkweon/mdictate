@@ -1,14 +1,14 @@
-# Publish a new version for the family: build, then upload to the public releases repo.
+# Publish a new version for the family: build, then upload to this repo's GitHub Releases.
 # Installed copies find it within 6 hours (or at next start), download it in the background,
 # and switch to it at the next start or from the tray menu.
 #
 #   1. Raise __version__ in src/gemini_dictation/__init__.py and commit.
 #   2. powershell -File packaging\release_windows.ps1
 #
-# Source stays in the private repo; only the built packages go to RELEASES_REPO.
+# Packages are attached to GitHub Releases of this (public) repository.
 # Uses the GitHub CLI login (gh auth login) for the upload token.
 $ErrorActionPreference = 'Stop'
-$releasesRepo = 'https://github.com/kkweon/gemini-dictation-releases'
+$releasesRepo = 'https://github.com/kkweon/gemini-dictation'
 $here = $PSScriptRoot
 $vpk = if ($env:VPK) { $env:VPK } else { 'vpk' }
 

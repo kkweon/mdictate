@@ -5,7 +5,7 @@
 # velopack Python package) on PATH or in $env:VPK.
 #
 #   powershell -File packaging\build_windows.ps1
-#   then upload:  vpk upload github --repoUrl https://github.com/kkweon/gemini-dictation-releases --token <token> --publish
+#   to publish a release, use release_windows.ps1 instead (builds, then uploads)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $py = Join-Path $root '.venv\Scripts\python.exe'
