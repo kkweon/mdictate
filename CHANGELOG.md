@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.3.0 (2026-12-21)
+
+### Features
+
+- **settings**: Redesign the settings window; check, install and review updates
+  ([`0ed2a2d`](https://github.com/kkweon/mdictate/commit/0ed2a2de739defbf3e89210ab6b406c74eef08b4))
+
+
 ## v0.2.0 (2026-12-21)
 
 ### Bug Fixes
