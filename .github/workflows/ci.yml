@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Block committed .env files and Google API keys
         run: |
           if git ls-files | grep -E '(^|/)\.env(\..*)?$' | grep -v '\.env\.example$'; then
@@ -42,11 +42,14 @@ jobs:
           - { os: ubuntu-latest, python: "3.12" }
           - { os: ubuntu-latest, python: "3.11" } # oldest supported version
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           python-version: ${{ matrix.python }}
           activate-environment: true # creates .venv and puts it on PATH
+      - name: Install the PortAudio library (Linux; Windows and macOS wheels bundle it)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libportaudio2
       - name: Install
         run: uv pip install -e . pytest
       - name: Test (Windows, macOS)
@@ -62,11 +65,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           python-version: "3.12"
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
       - name: Install build tools
@@ -83,7 +86,7 @@ jobs:
         run: |
           $tests = Get-ChildItem packaging/dist -Recurse -Filter '*_test.py'
           if ($tests) { $tests.FullName; throw 'test files bundled' }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mdictate-win-Setup
           path: packaging/releases/mdictate-win-Setup.exe
