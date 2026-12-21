@@ -310,7 +310,7 @@ def open_settings() -> None:
     if getattr(sys, "frozen", False):  # packaged build: the exe itself takes --settings
         cmd, cwd = [sys.executable, "--settings"], None
     else:
-        cmd, cwd = [sys.executable, "-m", "mdictate", "--settings"], Path(__file__).resolve().parents[2]
+        cmd, cwd = [sys.executable, "-m", "mdictate", "--settings"], Path(__file__).resolve().parents[1]
     import subprocess
 
     subprocess.Popen(cmd, cwd=cwd)

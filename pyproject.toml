@@ -1,6 +1,6 @@
 [project]
 name = "mdictate"
-version = "0.1.0"
+dynamic = ["version"]  # read from mdictate/__init__.py
 description = "Push-to-talk voice dictation into any app, powered by the Gemini API (Korean + English friendly)."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,8 +27,16 @@ mdictate = "mdictate.app:main"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.version]
+path = "mdictate/__init__.py"
+
 [tool.hatch.build.targets.wheel]
-packages = ["src/mdictate"]
+packages = ["mdictate"]
+exclude = ["*_test.py"]  # tests sit next to the code but are not shipped
+
+[tool.pytest.ini_options]
+python_files = ["*_test.py"]
+testpaths = ["mdictate"]
 
 [dependency-groups]
 build = ["pyinstaller>=6.20", "velopack==1.2.161"]

@@ -12,7 +12,7 @@ hidden = (
 
 a = Analysis(
     ["entry.py"],
-    pathex=["../src"],
+    pathex=[".."],
     hiddenimports=hidden,
     excludes=["matplotlib", "pandas", "scipy", "IPython", "pytest"],
     noarchive=False,

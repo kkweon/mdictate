@@ -16,7 +16,7 @@ from pathlib import Path
 
 APP_ID = "mdictate"
 LABEL = "com.github.kkweon.mdictate"
-PROJECT_DIR = Path(__file__).resolve().parents[2]
+PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 
 def _python(windowless: bool) -> str:

@@ -99,7 +99,7 @@ mdictate --uninstall-autostart   # 자동 실행 해제
 
 새 버전 내기 (개발자):
 
-1. `src/mdictate/__init__.py`의 `__version__`을 올리고 커밋합니다.
+1. `mdictate/__init__.py`의 `__version__`을 올리고 커밋합니다.
 2. `powershell -File packaging\release_windows.ps1`
 
 빌드에는 .NET 8 SDK와 `vpk`(Velopack 도구, Python `velopack` 패키지와 같은 버전)가 필요합니다. 패키지는 이 저장소의 GitHub Releases에 올라갑니다.

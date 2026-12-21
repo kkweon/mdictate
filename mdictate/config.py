@@ -109,7 +109,7 @@ def delete_stored_api_key() -> None:
 
 def load_env_fallback(env_file: str | os.PathLike[str] | None = None) -> None:
     # Real environment variables win over .env (override=False).
-    candidates = [Path(env_file)] if env_file else [Path.cwd() / ".env", Path(__file__).resolve().parents[2] / ".env"]
+    candidates = [Path(env_file)] if env_file else [Path.cwd() / ".env", Path(__file__).resolve().parents[1] / ".env"]
     for path in candidates:
         if path.is_file():
             load_dotenv(path, override=False)
