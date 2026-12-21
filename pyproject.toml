@@ -3,7 +3,7 @@ name = "mdictate"
 dynamic = ["version"]  # read from mdictate/__init__.py
 description = "Push-to-talk voice dictation into any app, powered by the Gemini API (Korean + English friendly)."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"  # google-genai needs 3.11+
 dependencies = [
     "google-genai>=3.12",
     "keyring>=25",
