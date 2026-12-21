@@ -16,6 +16,43 @@ from . import config
 from .hotkey import capture_hotkey
 
 MODELS = ["gemini-transcribe-1", "gemini-transcribe-live-1", "gemini-3.5-flash-lite"]
+SETTINGS_PORT = 47822  # localhost: only one settings window at a time
+
+
+def ask_open_window_to_focus() -> bool:
+    """If a settings window is already open, bring it to the front and return True."""
+    import socket
+
+    if sys.platform == "win32":
+        try:  # let the open window take the foreground (we hold it: the user just clicked)
+            import ctypes
+
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)  # ASFW_ANY
+        except Exception:
+            pass
+    try:
+        with socket.create_connection(("127.0.0.1", SETTINGS_PORT), timeout=1) as conn:
+            conn.sendall(b"focus")
+            conn.recv(16)
+        return True
+    except OSError:
+        return False
+
+
+def _claim_single_window():
+    """Bind the settings port; None if another settings window holds it."""
+    import socket
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if sys.platform == "win32":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    try:
+        sock.bind(("127.0.0.1", SETTINGS_PORT))
+    except OSError:
+        sock.close()
+        return None
+    sock.listen()
+    return sock
 
 
 def _label(spec: str) -> str:
@@ -226,11 +263,37 @@ class SettingsWindow:
         messagebox.showinfo("저장", f"저장했습니다. {note}")
         self.root.destroy()
 
+    def bring_to_front(self) -> None:
+        self.root.deiconify()
+        self.root.lift()
+        self.root.attributes("-topmost", True)
+        self.root.after(200, lambda: self.root.attributes("-topmost", False))
+        self.root.focus_force()
+
+    def serve_focus_requests(self, sock) -> None:
+        def loop():
+            while True:
+                try:
+                    conn, _ = sock.accept()
+                except OSError:
+                    return
+                with conn:
+                    if conn.recv(16) == b"focus":
+                        conn.sendall(b"ok")
+                        self.root.after(0, self.bring_to_front)
+
+        threading.Thread(target=loop, daemon=True).start()
+
     def run(self) -> None:
+        self.root.after(0, self.bring_to_front)
         self.root.mainloop()
 
 
 def main(send_control) -> None:
+    sock = _claim_single_window()
+    if sock is None:
+        ask_open_window_to_focus()
+        return
     if sys.platform == "win32":
         try:  # crisp text on high-DPI screens
             import ctypes
@@ -238,4 +301,9 @@ def main(send_control) -> None:
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except Exception:
             pass
-    SettingsWindow(send_control).run()
+    window = SettingsWindow(send_control)
+    window.serve_focus_requests(sock)
+    try:
+        window.run()
+    finally:
+        sock.close()

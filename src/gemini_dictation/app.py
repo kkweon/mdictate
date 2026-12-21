@@ -277,14 +277,21 @@ class Dictation:
 
 
 def open_settings() -> None:
-    """Open the settings window in its own process (tkinter must own its own main thread)."""
+    """Open the settings window in its own process (tkinter must own its own main thread).
+
+    Only one window at a time: if one is open, bring it to the front instead.
+    """
+    from .settings_ui import ask_open_window_to_focus
+
+    if ask_open_window_to_focus():
+        return
     if getattr(sys, "frozen", False):  # packaged build: the exe itself takes --settings
-        cmd = [sys.executable, "--settings"]
+        cmd, cwd = [sys.executable, "--settings"], None
     else:
-        cmd = [sys.executable, "-m", "gemini_dictation", "--settings"]
+        cmd, cwd = [sys.executable, "-m", "gemini_dictation", "--settings"], Path(__file__).resolve().parents[2]
     import subprocess
 
-    subprocess.Popen(cmd, cwd=Path(__file__).resolve().parents[2])
+    subprocess.Popen(cmd, cwd=cwd)
 
 
 def _force_exit_after(seconds: float) -> None:
