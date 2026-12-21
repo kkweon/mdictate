@@ -115,8 +115,8 @@ class SettingsWindow:
         ttk.Label(frm, text="누르는 방식").grid(row=row, column=0, sticky="w")
         box = ttk.Frame(frm)
         box.grid(row=row, column=1, columnspan=2, sticky="w")
-        ttk.Radiobutton(box, text="누르는 동안 녹음", value="hold", variable=self.trigger_var).pack(side="left")
-        ttk.Radiobutton(box, text="한 번 눌러 시작, 다시 눌러 끝", value="toggle", variable=self.trigger_var).pack(side="left", padx=8)
+        ttk.Radiobutton(box, text="한 번 눌러 시작, 다시 눌러 끝", value="toggle", variable=self.trigger_var).pack(side="left")
+        ttk.Radiobutton(box, text="누르는 동안 녹음", value="hold", variable=self.trigger_var).pack(side="left", padx=8)
         row += 1
 
         # Transcription ------------------------------------------------------------

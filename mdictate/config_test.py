@@ -24,8 +24,8 @@ def test_given_nothing_configured_when_settings_resolved_then_defaults_apply_and
     # When: settings are resolved
     s = config.resolve(require_key=False)
 
-    # Then: built-in defaults, no key, and a key-requiring start refuses
-    assert (s.model, s.trigger, s.api_key, s.api_key_source) == (config.DEFAULT_MODEL, "hold", "", "")
+    # Then: built-in defaults (press once to start, again to stop), no key, and a key-requiring start refuses
+    assert (s.model, s.trigger, s.api_key, s.api_key_source) == (config.DEFAULT_MODEL, "toggle", "", "")
     with pytest.raises(SystemExit):
         config.resolve(require_key=True)
 

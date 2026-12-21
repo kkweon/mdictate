@@ -1,12 +1,12 @@
 # mdictate (micro dictate)
 
-단축키를 누른 채 말하면, Gemini가 받아쓴 글을 지금 커서가 있는 앱에 붙여 넣습니다.
+단축키를 한 번 누르고 말한 뒤 다시 누르면, Gemini가 받아쓴 글을 지금 커서가 있는 앱에 붙여 넣습니다.
 Windows · macOS · Linux에서 돌아가고, 한국어와 영어를 섞어 말해도 됩니다.
 
 ## 작동 방식
 
-1. 단축키를 누르고 있는 동안 마이크를 녹음합니다 (16 kHz 모노).
-2. 키를 떼면 녹음을 Gemini API로 보냅니다.
+1. 단축키를 한 번 누르면 마이크 녹음을 시작합니다 (16 kHz 모노). 설정에서 "누르는 동안 녹음"으로 바꿀 수 있습니다.
+2. 다시 누르면 녹음을 Gemini API로 보냅니다. 5분이 지나면 저절로 멈춥니다.
 3. 받아쓴 글을 클립보드에 넣고 붙여넣기(Ctrl+V / Cmd+V)를 보낸 뒤, 원래 클립보드 내용을 되돌립니다.
 
 | 단축키 기본값 | |
@@ -75,7 +75,7 @@ mdictate --uninstall-autostart   # 자동 실행 해제
 | `MDICTATE_LANGUAGES` | (비움 = 자동) | 예: `ko-KR,en-US` |
 | `MDICTATE_VOCABULARY` | | 자주 틀리는 이름·용어, 쉼표로 구분 (최대 1,000개) |
 | `MDICTATE_HOTKEY` | 위 표 | pynput 형식. `<cmd>`는 Windows 키 / Command 키 |
-| `MDICTATE_TRIGGER` | `hold` | `hold`: 누르는 동안 녹음. `toggle`: 한 번 눌러 시작, 다시 눌러 끝 |
+| `MDICTATE_TRIGGER` | `toggle` | `toggle`: 한 번 눌러 시작, 다시 눌러 끝. `hold`: 누르는 동안 녹음 |
 | `MDICTATE_BEEP` | `1` | 녹음 시작·끝 알림음 |
 | `MDICTATE_OVERLAY` | `1` | 마우스 커서 옆 상태 표시 (듣는 중 / 받아쓰는 중, Windows) |
 | `MDICTATE_TRAY` | `1` | 트레이 아이콘 (파랑 대기, 빨강 녹음 중, 주황 받아쓰는 중, 회색 키 없음; 메뉴: 설정, 로그 보기, 종료) |

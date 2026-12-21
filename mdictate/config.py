@@ -126,7 +126,7 @@ class Settings:
     languages: list[str] = field(default_factory=list)
     vocabulary: list[str] = field(default_factory=list)
     hotkey: str = DEFAULT_HOTKEY
-    trigger: str = "hold"
+    trigger: str = "toggle"  # press once to start, again to stop; "hold" = talk while held
     beep: bool = True
     overlay: bool = True
     tray: bool = True
@@ -167,7 +167,7 @@ def resolve(require_key: bool = True, env_file=None, use_saved: bool = True) -> 
     mode = str(pick("mode", "smart")).strip().lower()
     if mode not in {"smart", "verbatim"}:
         raise SystemExit(f"mode must be smart or verbatim, got {mode!r}")
-    trigger = str(pick("trigger", "hold")).strip().lower()
+    trigger = str(pick("trigger", "toggle")).strip().lower()
     if trigger not in {"hold", "toggle"}:
         raise SystemExit(f"trigger must be hold or toggle, got {trigger!r}")
 
