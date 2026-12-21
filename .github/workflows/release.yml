@@ -95,7 +95,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $changes = gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json body --jq .body
+          # gh prints the body as lines; join them back with line breaks (plain "+" would use spaces)
+          $changes = (gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json body --jq .body) -join "`n"
           $steps = Get-Content packaging/install_steps.md -Raw -Encoding utf8
           Set-Content notes.md ($steps + $changes) -Encoding utf8
           gh release edit $env:TAG --repo $env:GITHUB_REPOSITORY --notes-file notes.md
