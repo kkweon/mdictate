@@ -25,7 +25,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "tray.update": {
         "ko": "업데이트 {version} 설치 후 다시 시작",
         "en": "Install update {version} and restart",
-        "zh": "安装更新 {version} 并重启",
+        "zh": "安装 {version} 更新并重启",
     },
     "tray.settings": {"ko": "설정…", "en": "Settings…", "zh": "设置…"},
     "tray.log": {"ko": "로그 보기", "en": "Open log", "zh": "查看日志"},
@@ -46,7 +46,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "zh": "按 {hotkey} 开始/结束 · {model}",
     },
     # Badge next to the cursor
-    "badge.recording": {"ko": "듣는 중", "en": "Listening", "zh": "正在听"},
+    "badge.recording": {"ko": "듣는 중", "en": "Listening", "zh": "正在聆听"},
     "badge.transcribing": {"ko": "받아쓰는 중", "en": "Transcribing", "zh": "正在转写"},
     # Settings window
     "settings.title": {
@@ -57,38 +57,38 @@ STRINGS: dict[str, dict[str, str]] = {
     "settings.new_key": {"ko": "새 키", "en": "New key", "zh": "新密钥"},
     "settings.check_key": {"ko": "키 확인", "en": "Test key", "zh": "测试密钥"},
     "settings.delete_key": {"ko": "저장된 키 삭제", "en": "Delete saved key", "zh": "删除已保存的密钥"},
-    "settings.short_value": {"ko": "(짧은 값)", "en": "(short value)", "zh": "（值太短）"},
+    "settings.short_value": {"ko": "(짧은 값)", "en": "(short value)", "zh": "（值过短）"},
     "settings.key_from_settings": {
         "ko": "사용 중: 설정 창에 저장한 키 ({masked})",
         "en": "In use: key saved in this window ({masked})",
-        "zh": "正在使用：此窗口中保存的密钥（{masked}）",
+        "zh": "正在使用：在此窗口保存的密钥（{masked}）",
     },
     "settings.key_from_env": {
         "ko": "사용 중: 환경변수 MDICTATE_API_KEY 또는 GEMINI_API_KEY ({masked})",
         "en": "In use: MDICTATE_API_KEY or GEMINI_API_KEY environment variable ({masked})",
         "zh": "正在使用：环境变量 MDICTATE_API_KEY 或 GEMINI_API_KEY（{masked}）",
     },
-    "settings.no_key": {"ko": "키 없음: 받아쓰기가 동작하지 않습니다", "en": "No key: dictation will not work", "zh": "没有密钥：无法听写"},
+    "settings.no_key": {"ko": "키 없음: 받아쓰기가 동작하지 않습니다", "en": "No key: dictation will not work", "zh": "未设置密钥：无法使用听写"},
     "settings.hotkey": {"ko": "단축키", "en": "Shortcut", "zh": "快捷键"},
     "settings.trigger": {"ko": "누르는 방식", "en": "How to press", "zh": "按键方式"},
     "settings.toggle": {"ko": "한 번 눌러 시작, 다시 눌러 끝", "en": "Press to start, press again to stop", "zh": "按一下开始，再按一下结束"},
-    "settings.hold": {"ko": "누르는 동안 녹음", "en": "Record while held", "zh": "按住时录音"},
+    "settings.hold": {"ko": "누르는 동안 녹음", "en": "Record while held", "zh": "按住期间录音"},
     "settings.model": {"ko": "모델", "en": "Model", "zh": "模型"},
     "settings.model_hint": {
         "ko": "transcribe-1: 저렴 · live-1: 빠름(약 2배 가격) · 다른 모델 이름도 입력 가능",
         "en": "transcribe-1: cheaper · live-1: faster (about 2x the price) · any other model name works too",
-        "zh": "transcribe-1：便宜 · live-1：更快（价格约 2 倍）· 也可以输入其他模型名称",
+        "zh": "transcribe-1：较便宜 · live-1：较快（价格约为 2 倍）· 也可输入其他模型名称",
     },
     "settings.mode": {"ko": "정리 방식", "en": "Cleanup", "zh": "整理方式"},
     "settings.smart": {"ko": "깔끔하게 (군말 제거)", "en": "Clean (drop filler words)", "zh": "简洁（去掉“嗯”“啊”等语气词）"},
-    "settings.verbatim": {"ko": "들은 그대로", "en": "Word for word", "zh": "逐字照录"},
+    "settings.verbatim": {"ko": "들은 그대로", "en": "Word for word", "zh": "逐字记录"},
     "settings.languages": {"ko": "언어", "en": "Languages", "zh": "语言"},
     "settings.languages_hint": {
         "ko": "비우면 자동 감지 (한국어·영어 섞어 말해도 됨). 예: ko-KR, en-US",
         "en": "Empty = detect automatically (mixing languages is fine). Example: ko-KR, en-US",
-        "zh": "留空则自动识别（混着说几种语言也可以）。例如：zh-CN, en-US",
+        "zh": "留空则自动识别（一句话里混用多种语言也可以）。例如：zh-CN, en-US",
     },
-    "settings.vocabulary": {"ko": "용어", "en": "Vocabulary", "zh": "词汇"},
+    "settings.vocabulary": {"ko": "용어", "en": "Vocabulary", "zh": "专有词汇"},
     "settings.vocabulary_hint": {
         "ko": "정확히 받아써야 할 이름·영어 용어, 한 줄에 하나 (예: GitHub)",
         "en": "Names and terms to spell exactly, one per line (e.g. GitHub)",
@@ -98,24 +98,24 @@ STRINGS: dict[str, dict[str, str]] = {
     "settings.overlay": {
         "ko": "마우스 커서 옆에 상태 표시 (듣는 중 / 받아쓰는 중)",
         "en": "Show status next to the mouse cursor (listening / transcribing)",
-        "zh": "在鼠标指针旁显示状态（正在听 / 正在转写）",
+        "zh": "在鼠标指针旁显示状态（正在聆听 / 正在转写）",
     },
     "settings.autostart": {"ko": "로그인할 때 자동 실행", "en": "Start when I sign in", "zh": "登录时自动启动"},
     "settings.tray": {"ko": "트레이 아이콘 표시", "en": "Show the tray icon", "zh": "显示托盘图标"},
     "settings.tray_hint": {
         "ko": "숨기면 mdictate를 한 번 더 실행해 설정을 엽니다. 다음에 켤 때 적용됩니다.",
         "en": "If hidden, run mdictate again to open settings. Applies the next time it starts.",
-        "zh": "隐藏后，再运行一次 mdictate 即可打开设置。下次启动时生效。",
+        "zh": "隐藏后，再次运行 mdictate 即可打开设置。下次启动时生效。",
     },
     "settings.ui_language": {"ko": "화면 언어", "en": "Screen language", "zh": "界面语言"},
     "settings.ui_auto": {"ko": "자동 (운영체제 언어)", "en": "Automatic (OS language)", "zh": "自动（跟随系统语言）"},
     "settings.cancel": {"ko": "취소", "en": "Cancel", "zh": "取消"},
     "settings.save": {"ko": "저장", "en": "Save", "zh": "保存"},
-    "settings.press_keys": {"ko": "지금 원하는 키 조합을 누르세요…", "en": "Press the key combination now…", "zh": "请现在按下想用的组合键…"},
+    "settings.press_keys": {"ko": "지금 원하는 키 조합을 누르세요…", "en": "Press the key combination now…", "zh": "请按下要使用的组合键…"},
     "settings.letter_only": {
         "ko": "글자 키 하나만으로는 쓸 수 없습니다. Ctrl·Alt·Win 같은 키와 함께 눌러 주세요.",
         "en": "A single letter key cannot be used. Press it together with Ctrl, Alt or Win.",
-        "zh": "不能只用一个字母键。请和 Ctrl、Alt 或 Win 一起按。",
+        "zh": "不能只用单个字母键，请与 Ctrl、Alt 或 Win 键组合使用。",
     },
     "settings.no_key_to_check": {"ko": "확인할 키가 없습니다.", "en": "There is no key to test.", "zh": "没有可测试的密钥。"},
     "settings.key_ok": {
@@ -127,23 +127,23 @@ STRINGS: dict[str, dict[str, str]] = {
     "settings.nothing_saved": {
         "ko": "설정 창에 저장된 키가 없습니다.",
         "en": "No key is saved in this window.",
-        "zh": "此窗口中没有保存的密钥。",
+        "zh": "没有在此窗口保存的密钥。",
     },
     "settings.confirm_delete": {
         "ko": "설정 창에 저장한 키를 지웁니다. 환경변수 키가 있으면 그걸 씁니다. 지울까요?",
         "en": "Delete the key saved here? The environment variable key, if any, will be used. Delete it?",
-        "zh": "要删除此窗口中保存的密钥吗？如果环境变量中有密钥，将改用它。",
+        "zh": "要删除在此窗口保存的密钥吗？如果环境变量中设置了密钥，将改用该密钥。",
     },
     "settings.bad_hotkey": {
         "ko": "단축키 형식이 잘못됐습니다: {hotkey}",
         "en": "Invalid shortcut: {hotkey}",
-        "zh": "快捷键格式不对：{hotkey}",
+        "zh": "快捷键格式无效：{hotkey}",
     },
-    "settings.applied_now": {"ko": "실행 중인 앱에 바로 적용했습니다.", "en": "Applied to the running app.", "zh": "已立即应用到正在运行的程序。"},
+    "settings.applied_now": {"ko": "실행 중인 앱에 바로 적용했습니다.", "en": "Applied to the running app.", "zh": "已立即应用到正在运行的 mdictate。"},
     "settings.applied_later": {
         "ko": "앱이 꺼져 있습니다. 다음에 켤 때 적용됩니다.",
         "en": "mdictate is not running. It applies the next time it starts.",
-        "zh": "mdictate 没有在运行，下次启动时生效。",
+        "zh": "mdictate 未运行，将在下次启动时生效。",
     },
     "settings.saved": {"ko": "저장했습니다. {note}", "en": "Saved. {note}", "zh": "已保存。{note}"},
     # Settings window sections (redesign)
@@ -156,7 +156,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "settings.new_key_hint": {
         "ko": "새 키를 붙여 넣으면 바뀝니다. 운영체제 비밀번호 저장소에 보관됩니다.",
         "en": "Paste a new key to replace it. It is kept in the OS password store.",
-        "zh": "粘贴新密钥即可替换。密钥保存在系统的密码存储中。",
+        "zh": "粘贴新密钥即可替换。密钥会安全地保存在系统凭据存储中。",
     },
     # Update row
     "update.current": {"ko": "현재 버전 {version}", "en": "Version {version}", "zh": "当前版本 {version}"},
@@ -167,9 +167,9 @@ STRINGS: dict[str, dict[str, str]] = {
     "update.unavailable": {
         "ko": "설치 파일로 설치한 앱에서만 업데이트할 수 있습니다",
         "en": "Updates work only in the installed app",
-        "zh": "只有用安装程序安装的版本才能更新",
+        "zh": "只有通过安装程序安装的版本才能更新",
     },
-    "update.app_off": {"ko": "mdictate가 꺼져 있습니다", "en": "mdictate is not running", "zh": "mdictate 没有在运行"},
+    "update.app_off": {"ko": "mdictate가 꺼져 있습니다", "en": "mdictate is not running", "zh": "mdictate 未运行"},
     "update.ready": {"ko": "새 버전 {version}이 준비됐습니다", "en": "Version {version} is ready", "zh": "新版本 {version} 已准备好"},
     "update.apply": {"ko": "{version}(으)로 업데이트", "en": "Update to {version}", "zh": "更新到 {version}"},
     "update.applying": {

@@ -121,7 +121,7 @@ def test_given_chinese_setting_when_text_requested_then_chinese_is_returned(monk
     i18n.set_language("auto")
 
     # Then: Chinese text
-    assert texts == ("退出", "正在听")
+    assert texts == ("退出", "正在聆听")
 
 
 def test_given_chinese_screen_on_windows_when_font_picked_then_a_font_with_chinese_glyphs_is_used(monkeypatch):
