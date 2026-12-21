@@ -36,6 +36,7 @@ flowchart LR
 | `transcriber.py` | 음성 → 글자 | 모델 이름으로 고름: transcribe / live / 일반 모델 |
 | `output.py` | 클립보드에 넣고 붙여넣기, 원래 클립보드 복원 | Ctrl+V / Cmd+V / wtype·ydotool |
 | `tray.py` | 상태 아이콘과 메뉴 (설정, 로그, 종료) | pystray가 처리 |
+| `i18n.py` | 화면 문구 전부 (한국어·영어 쌍), 운영체제 표시 언어로 고름 | 없음 (빠진 번역은 테스트가 잡음) |
 | `overlay.py` | 커서 옆 작은 표시: 듣는 중(빨강, 마이크 막대) / 받아쓰는 중(주황). 포커스를 뺏지 않고 클릭은 통과 | 자기 스레드의 Tk 창, 오류 나면 끄고 로그만 남김 (받아쓰기는 계속) |
 | `settings_ui.py` | 설정 창 (tkinter) | 없음 |
 | `autostart.py` | 로그인 시 자동 실행 등록·해제 | 시작프로그램 바로가기 / launchd / systemd |

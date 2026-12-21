@@ -1,7 +1,7 @@
 """A small badge next to the mouse cursor that shows what dictation is doing.
 
-- recording:    red dot, "듣는 중", and a live microphone level bar
-- transcribing: amber spinner, "받아쓰는 중"
+- recording:    red dot, "Listening" / "듣는 중", and a live microphone level bar
+- transcribing: amber spinner, "Transcribing" / "받아쓰는 중"
 - idle:         hidden
 
 The badge never takes keyboard focus and lets clicks pass through, so typing keeps going
@@ -18,13 +18,10 @@ import sys
 import threading
 from typing import Callable
 
-# What each state looks like: (label, accent colour). None = hidden.
-LOOKS: dict[str, tuple[str, str] | None] = {
-    "recording": ("듣는 중", "#e5484d"),
-    "transcribing": ("받아쓰는 중", "#f5a524"),
-    "idle": None,
-    "setup": None,
-}
+from .i18n import t
+
+# Accent colour of each state that shows the badge; any other state hides it.
+COLOURS = {"recording": "#e5484d", "transcribing": "#f5a524"}
 OFFSET = (18, 22)  # badge position relative to the cursor tip, in pixels
 TICK_MS = 33  # ~30 frames a second
 SPINNER = "◐◓◑◒"
@@ -32,7 +29,9 @@ SPINNER = "◐◓◑◒"
 
 def look_for(state: str) -> tuple[str, str] | None:
     """The label and colour for a state; None when the badge should be hidden."""
-    return LOOKS.get(state)
+    if state not in COLOURS:
+        return None
+    return t(f"badge.{state}"), COLOURS[state]
 
 
 def level_bar(level: float, cells: int = 8) -> int:
@@ -95,6 +94,7 @@ class _Badge:
         self._commands, self._level = commands, level
         self._frame = 0
         self._look: tuple[str, str] | None = None
+        self._state = "idle"
         root = self.root = tk.Tk()
         root.withdraw()
         root.overrideredirect(True)
@@ -148,6 +148,7 @@ class _Badge:
                 if command == "quit":
                     self.root.destroy()
                     return
+                self._state = command
                 self._look = look_for(command)
                 if self._look is None:
                     self.root.withdraw()
@@ -165,7 +166,7 @@ class _Badge:
         c = self.canvas
         c.delete("all")
         self._frame += 1
-        if label == LOOKS["recording"][0]:
+        if self._state == "recording":
             pulse = 4 + (self._frame // 8) % 2  # dot breathes about twice a second
             c.create_oval(14 - pulse, 15 - pulse, 14 + pulse, 15 + pulse, fill=colour, outline="")
             c.create_text(28, 15, text=label, anchor="w", fill="white", font=("Malgun Gothic", 10, "bold"))

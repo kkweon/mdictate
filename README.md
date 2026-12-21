@@ -57,6 +57,8 @@ mdictate --uninstall-autostart   # 자동 실행 해제
 트레이 아이콘을 더블클릭하거나 메뉴의 **설정…**을 누르면 열립니다. 터미널에서는 `python -m mdictate --settings`.
 
 - API 키, 단축키(직접 눌러서 지정), 누르는 방식, 모델, 정리 방식, 언어, 용어, 알림음, 자동 실행을 바꿉니다.
+- 창 아래에 지금 쓰는 버전이 나옵니다. 트레이 메뉴 첫 줄에도 있습니다.
+- 화면은 운영체제 표시 언어가 한국어면 한국어, 그 밖에는 영어로 나옵니다.
 - 저장하면 실행 중인 앱에 바로 적용됩니다. 다시 켤 필요가 없습니다.
 - API 키는 운영체제 비밀번호 저장소에 들어갑니다 (Windows 자격 증명 관리자, macOS 키체인, Linux Secret Service). 파일에 평문으로 남지 않습니다.
 - 나머지 값은 `%APPDATA%\mdictate\settings.json` (macOS `~/Library/Application Support/mdictate/`, Linux `~/.config/mdictate/`).
@@ -78,6 +80,7 @@ mdictate --uninstall-autostart   # 자동 실행 해제
 | `MDICTATE_TRIGGER` | `toggle` | `toggle`: 한 번 눌러 시작, 다시 눌러 끝. `hold`: 누르는 동안 녹음 |
 | `MDICTATE_BEEP` | `1` | 녹음 시작·끝 알림음 |
 | `MDICTATE_OVERLAY` | `1` | 마우스 커서 옆 상태 표시 (듣는 중 / 받아쓰는 중, Windows) |
+| `MDICTATE_UI_LANGUAGE` | 운영체제 표시 언어 | 화면 언어: `ko` 또는 `en`. 비우면 운영체제가 한국어일 때 한국어, 그 밖에는 영어 |
 | `MDICTATE_TRAY` | `1` | 트레이 아이콘 (파랑 대기, 빨강 녹음 중, 주황 받아쓰는 중, 회색 키 없음; 메뉴: 설정, 로그 보기, 종료) |
 
 진짜 환경변수가 `.env`보다 우선합니다.

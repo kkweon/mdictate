@@ -1,25 +1,35 @@
 """Behaviour of the status badge next to the cursor (overlay.py)."""
 
-from mdictate import overlay
+import pytest
+
+from mdictate import i18n, overlay
 
 SCREEN = (0, 0, 1920, 1040)  # work area of a 1080p monitor, taskbar excluded
 BADGE = (150, 30)
 
 
-def test_given_recording_when_badge_drawn_then_it_says_listening_in_red():
-    # Given / When: the app is recording
+@pytest.mark.parametrize("language, label", [("ko", "듣는 중"), ("en", "Listening")])
+def test_given_recording_when_badge_drawn_then_it_says_listening_in_red(monkeypatch, language, label):
+    # Given: the app is recording, screens in Korean or English
+    monkeypatch.setattr(i18n, "LANGUAGE", language)
+
+    # When: the badge is drawn
     look = overlay.look_for("recording")
 
-    # Then: the badge reads "듣는 중" in red
-    assert look == ("듣는 중", "#e5484d")
+    # Then: it reads "듣는 중" / "Listening" in red
+    assert look == (label, "#e5484d")
 
 
-def test_given_waiting_for_gemini_when_badge_drawn_then_it_says_transcribing_in_amber():
-    # Given / When: the clip was sent and the app waits for the text
+@pytest.mark.parametrize("language, label", [("ko", "받아쓰는 중"), ("en", "Transcribing")])
+def test_given_waiting_for_gemini_when_badge_drawn_then_it_says_transcribing_in_amber(monkeypatch, language, label):
+    # Given: the clip was sent and the app waits for the text
+    monkeypatch.setattr(i18n, "LANGUAGE", language)
+
+    # When: the badge is drawn
     look = overlay.look_for("transcribing")
 
-    # Then: the badge reads "받아쓰는 중" in amber
-    assert look == ("받아쓰는 중", "#f5a524")
+    # Then: it reads "받아쓰는 중" / "Transcribing" in amber
+    assert look == (label, "#f5a524")
 
 
 def test_given_idle_or_no_key_when_badge_drawn_then_it_is_hidden():

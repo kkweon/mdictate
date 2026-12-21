@@ -8,13 +8,15 @@ import sys
 from pathlib import Path
 from typing import Callable
 
+from . import __version__
+from .i18n import t
+
 COLORS = {
     "idle": (90, 120, 200),  # blue
     "recording": (220, 50, 50),  # red
     "transcribing": (235, 160, 30),  # amber
     "setup": (128, 128, 128),  # grey: no API key yet
 }
-TITLES = {"idle": "대기 중", "recording": "녹음 중", "transcribing": "받아쓰는 중", "setup": "API 키 필요 (설정 열기)"}
 
 
 def _icon_image(state: str):
@@ -59,22 +61,23 @@ class Tray:
         self._update_version = ""
         self.on_update = None  # set by the app: apply a downloaded update and restart
         menu = pystray.Menu(
-            pystray.MenuItem(lambda _item: f"mdictate · {TITLES[self._state]}", None, enabled=False),
+            pystray.MenuItem(t("tray.version", version=__version__), None, enabled=False),
+            pystray.MenuItem(lambda _item: t(f"state.{self._state}"), None, enabled=False),
             pystray.MenuItem(lambda _item: self._summary, None, enabled=False),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
-                lambda _item: f"업데이트 {self._update_version} 설치 후 다시 시작",
+                lambda _item: t("tray.update", version=self._update_version),
                 lambda: self.on_update and self.on_update(),
                 visible=lambda _item: bool(self._update_version),
             ),
-            pystray.MenuItem("설정…", lambda: on_settings(), default=True),  # default = double-click
-            pystray.MenuItem("로그 보기", lambda: _open_file(self._log_file)),
-            pystray.MenuItem("종료", self._quit),
+            pystray.MenuItem(t("tray.settings"), lambda: on_settings(), default=True),  # default = double-click
+            pystray.MenuItem(t("tray.log"), lambda: _open_file(self._log_file)),
+            pystray.MenuItem(t("tray.quit"), self._quit),
         )
         self.icon = pystray.Icon("mdictate", _icon_image(state), self._title(), menu)
 
     def _title(self) -> str:
-        return f"mdictate — {TITLES[self._state]}"
+        return f"mdictate {__version__} — {t(f'state.{self._state}')}"
 
     def set_state(self, state: str) -> None:
         if state == self._state:
@@ -87,7 +90,7 @@ class Tray:
         self._update_version = version
         try:
             self.icon.update_menu()
-            self.icon.notify(f"새 버전 {version}을 받았습니다. 다음에 켤 때 적용됩니다.", "mdictate")
+            self.icon.notify(t("tray.update_ready", version=version), "mdictate")
         except Exception:
             pass
 

@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from . import __version__
+from .i18n import t
 from .audio import Recorder, beep, duration_seconds, is_silent, wav_to_pcm16k
 from .config import resolve
 from .hotkey import HotkeyListener
@@ -112,8 +113,7 @@ class Dictation:
 
     def _summary(self) -> str:
         s = self.settings
-        verb = "누른 채 말하기" if s.trigger == "hold" else "눌러서 시작/끝"
-        return f"{hotkey_label(s.hotkey)} {verb} · {s.model}"
+        return t(f"summary.{s.trigger}", hotkey=hotkey_label(s.hotkey), model=s.model)
 
     def _idle_state(self) -> str:
         return "idle" if self.transcriber else "setup"
@@ -297,7 +297,7 @@ class Dictation:
         self.updater.start()
         try:
             if self.tray is not None:
-                self.tray.run()  # blocks until 종료 / --stop (must own the main thread on macOS)
+                self.tray.run()  # blocks until Quit / --stop (must own the main thread on macOS)
             else:
                 self._done.wait()
         except KeyboardInterrupt:
