@@ -28,6 +28,19 @@ def _python(windowless: bool) -> str:
     return str(exe)
 
 
+def launch_command(windowless: bool = True) -> tuple[str, list[str], Path]:
+    """(program, arguments, working folder) that starts the app in the background.
+
+    Installed build: the app's own executable. Velopack updates replace the contents of the
+    `current` folder in place, so this path stays valid across updates.
+    Source checkout: python -m gemini_dictation.
+    """
+    if getattr(sys, "frozen", False):
+        exe = Path(sys.executable)  # ...\GeminiDictation\current\GeminiDictation.exe
+        return str(exe), [], exe.parent
+    return _python(windowless), ["-m", "gemini_dictation"], PROJECT_DIR
+
+
 # Windows -----------------------------------------------------------------------
 def _startup_shortcut() -> Path:
     return Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup" / "Gemini Dictation.lnk"
@@ -37,10 +50,11 @@ def _install_windows() -> str:
     link = _startup_shortcut()
     ps = (
         "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:GD_LINK);"
-        "$s.TargetPath=$env:GD_TARGET;$s.Arguments='-m gemini_dictation';"
+        "$s.TargetPath=$env:GD_TARGET;$s.Arguments=$env:GD_ARGS;"
         "$s.WorkingDirectory=$env:GD_DIR;$s.Description='Gemini push-to-talk dictation';$s.Save()"
     )
-    env = dict(os.environ, GD_LINK=str(link), GD_TARGET=_python(windowless=True), GD_DIR=str(PROJECT_DIR))
+    exe, args, workdir = launch_command()
+    env = dict(os.environ, GD_LINK=str(link), GD_TARGET=exe, GD_ARGS=" ".join(args), GD_DIR=str(workdir))
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], check=True, env=env)
     return str(link)
 
@@ -53,7 +67,8 @@ def _uninstall_windows() -> str:
 
 def _start_windows() -> None:
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    subprocess.Popen([_python(windowless=True), "-m", "gemini_dictation"], cwd=PROJECT_DIR, creationflags=flags, close_fds=True)
+    exe, args, workdir = launch_command()
+    subprocess.Popen([exe, *args], cwd=workdir, creationflags=flags, close_fds=True)
 
 
 # macOS -------------------------------------------------------------------------
@@ -64,6 +79,7 @@ def _plist_path() -> Path:
 def _install_macos() -> str:
     from .app import log_path
 
+    exe, args, workdir = launch_command(windowless=False)
     path = _plist_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     log = log_path()
@@ -74,8 +90,8 @@ def _install_macos() -> str:
 <dict>
   <key>Label</key><string>{LABEL}</string>
   <key>ProgramArguments</key>
-  <array><string>{_python(False)}</string><string>-m</string><string>gemini_dictation</string></array>
-  <key>WorkingDirectory</key><string>{PROJECT_DIR}</string>
+  <array>{"".join(f"<string>{part}</string>" for part in [exe, *args])}</array>
+  <key>WorkingDirectory</key><string>{workdir}</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
   <key>ProcessType</key><string>Interactive</string>
@@ -108,6 +124,7 @@ def _unit_path() -> Path:
 def _install_linux() -> str:
     if not shutil.which("systemctl"):
         raise SystemExit("systemctl not found: this Linux has no systemd user session")
+    exe, args, workdir = launch_command(windowless=False)
     path = _unit_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -118,8 +135,8 @@ After=graphical-session.target
 
 [Service]
 Type=simple
-WorkingDirectory={PROJECT_DIR}
-ExecStart={_python(False)} -m gemini_dictation
+WorkingDirectory={workdir}
+ExecStart={" ".join([exe, *args])}
 Restart=on-failure
 RestartSec=5
 

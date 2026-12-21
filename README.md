@@ -89,6 +89,20 @@ gemini-dictation --uninstall-autostart   # 자동 실행 해제
 
 무료 등급에서는 보낸 음성이 Google 제품 개선에 쓰입니다. 결제가 연결된 유료 등급 키를 권장합니다.
 
+## 가족용 설치 파일과 자동 업데이트 (Windows)
+
+- 가족은 `GeminiDictation-win-Setup.exe`를 받아 더블클릭합니다. 관리자 권한 없이 `%LOCALAPPDATA%\GeminiDictation`에 설치되고, 로그인할 때 자동으로 켜집니다.
+- 서명하지 않은 파일이라 처음에 "Windows의 PC 보호" 창이 뜹니다. **추가 정보 → 실행**을 누르면 됩니다.
+- 설치된 앱은 켤 때와 6시간마다 새 버전을 확인합니다. 새 버전은 바뀐 부분만 받아 두었다가, 다음에 켤 때 적용됩니다. 트레이 메뉴의 "업데이트 … 설치 후 다시 시작"으로 바로 적용할 수도 있습니다.
+- 제거: Windows 설정 → 앱 → Gemini Dictation. 설정 파일(`%APPDATA%\gemini-dictation`)과 저장한 API 키는 남습니다.
+
+새 버전 내기 (개발자):
+
+1. `src/gemini_dictation/__init__.py`의 `__version__`을 올리고 커밋합니다.
+2. `powershell -File packaging\release_windows.ps1`
+
+빌드에는 .NET 8 SDK와 `vpk`(Velopack 도구, Python `velopack` 패키지와 같은 버전)가 필요합니다. 패키지는 공개 저장소 `kkweon/gemini-dictation-releases`에 올라가고, 소스는 비공개로 남습니다.
+
 ## 운영체제별 참고
 
 - **Windows**: 저수준 키보드 훅으로 단축키를 가로챕니다. 관리자 권한으로 실행된 앱 위에서는 단축키와 붙여넣기가 막힐 수 있습니다.

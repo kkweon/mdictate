@@ -15,3 +15,8 @@ build/
 *.wav
 !tests/fixtures/*.wav
 recordings/
+
+# packaging output
+packaging/build/
+packaging/dist/
+packaging/releases/

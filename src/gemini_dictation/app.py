@@ -99,6 +99,7 @@ class Dictation:
         self._recording = False
         self._timer: threading.Timer | None = None
         self._done = threading.Event()
+        self.updater = None
         self._build(settings)
 
     def _build(self, settings) -> None:
@@ -225,10 +226,24 @@ class Dictation:
             self._state(self._idle_state())
             self._busy.release()
 
+    def _update_ready(self, version: str) -> None:
+        if self.tray is not None:
+            self.tray.set_update_ready(version)
+
+    def _apply_update(self) -> None:
+        if self._recording or self._busy.locked():
+            log("busy; update not applied now")
+            return
+        log("applying update and restarting")
+        self.updater.apply_and_restart()  # Velopack waits for this process to exit, then restarts it
+        self.stop_all()
+
     def stop_all(self) -> None:
         """Shut down; if anything hangs (audio driver, network), force the process out after 5 s."""
         threading.Thread(target=_force_exit_after, args=(5.0,), daemon=True).start()
         self._done.set()
+        if self.updater is not None:
+            self.updater.stop()
         if self._recording:
             self._recording = False
             try:
@@ -264,6 +279,13 @@ class Dictation:
             except Exception as exc:
                 log(f"tray icon unavailable: {exc}")
                 self.tray = None
+
+        from .updater import Updater
+
+        self.updater = Updater(log, self._update_ready)
+        if self.tray is not None:
+            self.tray.on_update = self._apply_update
+        self.updater.start()
         try:
             if self.tray is not None:
                 self.tray.run()  # blocks until 종료 / --stop (must own the main thread on macOS)
