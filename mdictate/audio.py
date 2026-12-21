@@ -8,7 +8,9 @@ import wave
 from typing import Callable
 
 import numpy as np
-import sounddevice as sd
+
+# sounddevice is imported only when sound is needed: importing it initialises PortAudio,
+# which fails on machines without an audio server (CI runners, headless Linux).
 
 SAMPLE_RATE = 16_000
 CHUNK_FRAMES = 1_600  # 100 ms, the chunk size the Live API docs recommend
@@ -25,12 +27,14 @@ class Recorder:
         self._on_chunk = on_chunk
         self._chunks: list[bytes] = []
         self._lock = threading.Lock()
-        self._stream: sd.RawInputStream | None = None
+        self._stream = None  # sounddevice.RawInputStream while recording
         self.level = 0.0  # loudness of the latest chunk, 0..1 (for the on-screen meter)
 
     def start(self) -> None:
         self._chunks = []
         self.level = 0.0
+        import sounddevice as sd
+
         self._stream = sd.RawInputStream(
             samplerate=SAMPLE_RATE,
             channels=1,
@@ -112,6 +116,8 @@ def is_silent(pcm: bytes, threshold: float = 300.0) -> bool:
 def beep(freq: float, ms: int = 90) -> None:
     """Short non-blocking tone; failures are ignored (no output device, etc.)."""
     try:
+        import sounddevice as sd
+
         t = np.linspace(0, ms / 1000, int(44_100 * ms / 1000), endpoint=False)
         tone = 0.2 * np.sin(2 * np.pi * freq * t) * np.hanning(len(t))
         sd.play(tone.astype(np.float32), 44_100, blocking=False)
