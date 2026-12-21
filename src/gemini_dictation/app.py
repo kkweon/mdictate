@@ -94,9 +94,17 @@ class Dictation:
         live = isinstance(self.transcriber, LiveTranscriber)
         self.recorder = Recorder(on_chunk=self.transcriber.feed if live else None)
         self.hotkey: HotkeyListener | None = None
+        self.tray = None
         self._busy = threading.Lock()
         self._recording = False
         self._timer: threading.Timer | None = None
+
+    def _state(self, state: str) -> None:
+        if self.tray is not None:
+            try:
+                self.tray.set_state(state)
+            except Exception:
+                pass
 
     def on_start(self) -> None:
         if self._recording:
@@ -117,6 +125,7 @@ class Dictation:
         self._timer = threading.Timer(MAX_SECONDS, self._auto_stop)
         self._timer.daemon = True
         self._timer.start()
+        self._state("recording")
         if self.settings.beep:
             beep(880)
         log("recording...")
@@ -134,6 +143,7 @@ class Dictation:
         if self._timer:
             self._timer.cancel()
         pcm = self.recorder.stop()
+        self._state("transcribing")
         if self.settings.beep:
             beep(660)
         threading.Thread(target=self._finish, args=(pcm,), daemon=True).start()
@@ -154,26 +164,57 @@ class Dictation:
         except Exception as exc:
             log(f"transcription failed: {exc}")
         finally:
+            self._state("idle")
             self._busy.release()
+
+    def stop_all(self) -> None:
+        if self.hotkey:
+            self.hotkey.stop()
+        if self.tray is not None:
+            self.tray.stop()
 
     def run(self) -> None:
         s = self.settings
         self.hotkey = HotkeyListener(s.hotkey, s.trigger, self.on_start, self.on_stop)
         try:
-            ControlServer(on_stop=self.hotkey.stop)
+            ControlServer(on_stop=self.stop_all)
         except OSError:
             log("another copy is already running; exiting")
             return
         self.hotkey.start()
         how = "hold" if s.trigger == "hold" else "press to start/stop"
         log(f"gemini-dictation {__version__} ready: {s.hotkey} ({how}), model {s.model}, mode {s.mode}")
+
+        if s.tray:
+            try:
+                from .tray import Tray
+
+                verb = "누른 채 말하기" if s.trigger == "hold" else "눌러서 시작/끝"
+                self.tray = Tray(f"{hotkey_label(s.hotkey)} {verb} · {s.model}", log_path(), self.stop_all)
+            except Exception as exc:
+                log(f"tray icon unavailable: {exc}")
+                self.tray = None
         try:
-            self.hotkey.join()
+            if self.tray is not None:
+                self.tray.run()  # blocks until 종료 / --stop (must own the main thread on macOS)
+            else:
+                self.hotkey.join()
         except KeyboardInterrupt:
             pass
         finally:
-            self.hotkey.stop()
+            self.stop_all()
             log("stopped")
+
+
+def hotkey_label(spec: str) -> str:
+    """'<cmd>+h' -> 'Win+H' (Windows) / 'Cmd+H' (macOS)."""
+    names = {"cmd": "Win" if sys.platform == "win32" else ("Cmd" if sys.platform == "darwin" else "Super"),
+             "ctrl": "Ctrl", "alt": "Option" if sys.platform == "darwin" else "Alt", "shift": "Shift"}
+    parts = []
+    for part in spec.split("+"):
+        key = part.strip().strip("<>")
+        parts.append(names.get(key, key.capitalize() if len(key) > 1 else key.upper()))
+    return "+".join(parts)
 
 
 def transcribe_file(settings, path: Path) -> None:

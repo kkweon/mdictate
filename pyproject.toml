@@ -7,7 +7,9 @@ requires-python = ">=3.10"
 dependencies = [
     "google-genai>=3.12",
     "numpy>=1.26",
+    "pillow>=10",
     "pynput>=1.7",
+    "pystray>=0.19",
     "pyperclip>=1.9",
     "python-dotenv>=1.0",
     "sounddevice>=0.5",

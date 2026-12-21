@@ -27,6 +27,7 @@ class Settings:
     hotkey: str = DEFAULT_HOTKEY
     trigger: str = "hold"
     beep: bool = True
+    tray: bool = True
 
     @property
     def backend_kind(self) -> str:
@@ -69,4 +70,5 @@ def load_settings(env_file: str | os.PathLike[str] | None = None) -> Settings:
         hotkey=(os.environ.get("DICTATION_HOTKEY") or DEFAULT_HOTKEY).strip(),
         trigger=trigger,
         beep=(os.environ.get("DICTATION_BEEP") or "1").strip() not in {"0", "false", "no", "off"},
+        tray=(os.environ.get("DICTATION_TRAY") or "1").strip() not in {"0", "false", "no", "off"},
     )

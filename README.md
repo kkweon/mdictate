@@ -64,6 +64,7 @@ gemini-dictation --uninstall-autostart   # 자동 실행 해제
 | `DICTATION_HOTKEY` | 위 표 | pynput 형식. `<cmd>`는 Windows 키 / Command 키 |
 | `DICTATION_TRIGGER` | `hold` | `hold`: 누르는 동안 녹음. `toggle`: 한 번 눌러 시작, 다시 눌러 끝 |
 | `DICTATION_BEEP` | `1` | 녹음 시작·끝 알림음 |
+| `DICTATION_TRAY` | `1` | 트레이 아이콘 (파랑 대기, 빨강 녹음 중, 주황 받아쓰는 중; 메뉴: 로그 보기, 종료) |
 
 진짜 환경변수가 `.env`보다 우선합니다.
 
