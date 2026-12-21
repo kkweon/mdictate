@@ -1,0 +1,92 @@
+name: Release
+
+# Every push to main:
+#   1. runs all CI checks (ci.yml);
+#   2. python-semantic-release reads the Conventional Commits since the last tag and, if any
+#      of them is a feat/fix/perf/breaking change, writes the new version into
+#      mdictate/__init__.py, updates CHANGELOG.md, commits, tags vX.Y.Z and creates the
+#      GitHub Release;
+#   3. the Windows installer is built from that tag and attached to the release.
+# Installed copies pick the release up within 6 hours (needs the repository to be public).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false # never stop a release halfway
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the release commit and tag, create the release
+    outputs:
+      released: ${{ steps.release.outputs.released }}
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Release exactly the commit that was checked
+        run: git reset --hard ${{ github.sha }}
+      - id: release
+        uses: python-semantic-release/python-semantic-release@v10.7.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          git_committer_name: github-actions
+          git_committer_email: actions@users.noreply.github.com
+
+  windows-installer:
+    needs: version
+    if: needs.version.outputs.released == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # attach files to the release
+    env:
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Install build tools
+        shell: pwsh
+        run: |
+          uv venv .venv
+          uv pip install --python .venv -e . pyinstaller "velopack==1.2.161"
+          dotnet tool install -g vpk --version 1.2.161
+      - name: Fetch the previous release (lets Velopack make a small update package)
+        shell: pwsh
+        run: |
+          vpk download github --repoUrl $env:REPO_URL --token "${{ secrets.GITHUB_TOKEN }}" --outputDir packaging/releases
+          if ($LASTEXITCODE) { Write-Host 'no earlier installer release; full package only' }
+          exit 0
+      - name: Build
+        shell: pwsh
+        run: ./packaging/build_windows.ps1
+      - name: Attach installer and update packages to the release
+        shell: pwsh
+        run: |
+          vpk upload github --repoUrl $env:REPO_URL --token "${{ secrets.GITHUB_TOKEN }}" `
+            --outputDir packaging/releases --tag $env:TAG --merge --publish
+          if ($LASTEXITCODE) { throw 'upload failed' }

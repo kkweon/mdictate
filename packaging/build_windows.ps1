@@ -5,7 +5,7 @@
 # velopack Python package) on PATH or in $env:VPK.
 #
 #   powershell -File packaging\build_windows.ps1
-#   to publish a release, use release_windows.ps1 instead (builds, then uploads)
+#   releases are built and published by CI (.github/workflows/release.yml), not by hand
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $py = Join-Path $root '.venv\Scripts\python.exe'

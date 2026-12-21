@@ -97,13 +97,15 @@ mdictate --uninstall-autostart   # 자동 실행 해제
 - 설치된 앱은 켤 때와 6시간마다 새 버전을 확인합니다. 새 버전은 바뀐 부분만 받아 두었다가, 다음에 켤 때 적용됩니다. 트레이 메뉴의 "업데이트 … 설치 후 다시 시작"으로 바로 적용할 수도 있습니다.
 - 제거: Windows 설정 → 앱 → mdictate. 설정 파일(`%APPDATA%\mdictate`)과 저장한 API 키는 남습니다.
 
-새 버전 내기 (개발자):
+새 버전 내기 (개발자): **버전 번호를 손으로 바꾸지 않습니다.**
 
-1. `mdictate/__init__.py`의 `__version__`을 올리고 커밋합니다.
-2. `powershell -File packaging\release_windows.ps1`
+- 모든 커밋은 [Conventional Commits](https://www.conventionalcommits.org/) 형식으로 씁니다: `feat: …`, `fix: …`, `docs: …`, `ci: …` 등. 형식이 틀리면 `.githooks/commit-msg`가 커밋을 막습니다.
+- `main`에 push하면 CI가 테스트를 돌린 뒤 python-semantic-release가 커밋들을 읽어 버전을 정합니다.
+  - `feat` → 0.**x**.0, `fix`·`perf` → 0.0.**x**, `!` 또는 `BREAKING CHANGE` → 큰 변경 (0.x 동안은 가운데 숫자).
+  - `docs`·`ci`·`test`·`refactor`·`chore`만 있으면 새 버전을 만들지 않습니다.
+- 새 버전이 정해지면 CI가 `mdictate/__init__.py`와 `CHANGELOG.md`를 고쳐 커밋하고, `vX.Y.Z` 태그와 GitHub Release를 만든 뒤 Windows 설치 파일을 붙입니다.
 
-빌드에는 .NET 8 SDK와 `vpk`(Velopack 도구, Python `velopack` 패키지와 같은 버전)가 필요합니다. 패키지는 이 저장소의 GitHub Releases에 올라갑니다.
-
+로컬에서 설치 파일만 만들어 보려면 `powershell -File packaging\build_windows.ps1` (.NET 8 SDK와 `vpk` 1.2.161 필요).
 ## 운영체제별 참고
 
 - **Windows**: 저수준 키보드 훅으로 단축키를 가로챕니다. 관리자 권한으로 실행된 앱 위에서는 단축키와 붙여넣기가 막힐 수 있습니다.
@@ -122,3 +124,5 @@ mdictate --uninstall-autostart   # 자동 실행 해제
 ```bash
 git config core.hooksPath .githooks
 ```
+
+이 설정으로 키 차단(`pre-commit`)과 커밋 메시지 형식 검사(`commit-msg`)가 함께 켜집니다.

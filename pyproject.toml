@@ -40,3 +40,28 @@ testpaths = ["mdictate"]
 
 [dependency-groups]
 build = ["pyinstaller>=6.20", "velopack==1.2.161"]
+
+# Versions come from commit messages (Conventional Commits); never edit __version__ by hand.
+# feat -> minor, fix/perf -> patch, "!" or BREAKING CHANGE -> major (minor while 0.x).
+[tool.semantic_release]
+version_variables = ["mdictate/__init__.py:__version__"]
+tag_format = "v{version}"
+commit_parser = "conventional"
+commit_message = "chore(release): {version}"
+major_on_zero = false
+allow_zero_version = true
+build_command = ""
+
+[tool.semantic_release.branches.main]
+match = "main"
+prerelease = false
+
+[tool.semantic_release.changelog]
+mode = "init"
+exclude_commit_patterns = ['''chore\(release\):.*''']
+
+[tool.semantic_release.changelog.default_templates]
+changelog_file = "CHANGELOG.md"
+
+[tool.semantic_release.remote]
+type = "github"

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Reject commit messages that are not Conventional Commits: semantic-release reads them to
+# decide the next version (feat -> minor, fix/perf -> patch, "!" or BREAKING CHANGE -> major).
+first_line=$(head -n 1 "$1")
+case "$first_line" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+if ! printf '%s' "$first_line" | grep -Eq '^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9._/-]+\))?!?: .+'; then
+  echo "commit-msg: not a Conventional Commit:" >&2
+  echo "  $first_line" >&2
+  echo "  use: <type>(<scope>)!: <summary>   type = feat fix perf refactor docs test build ci chore style revert" >&2
+  exit 1
+fi

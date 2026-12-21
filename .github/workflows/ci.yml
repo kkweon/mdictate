@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  # pushes to main are checked by release.yml, which calls this workflow first
+  pull_request:
+  workflow_dispatch:
+  workflow_call: # the release workflow runs these checks first
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: No API keys in the code
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Block committed .env files and Google API keys
+        run: |
+          if git ls-files | grep -E '(^|/)\.env(\..*)?$' | grep -v '\.env\.example$'; then
+            echo "::error::.env file committed"; exit 1
+          fi
+          if git grep -n -E 'AIza[0-9A-Za-z_-]{35}'; then
+            echo "::error::Google API key committed"; exit 1
+          fi
+
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, python: "3.12" }
+          - { os: macos-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.11" } # oldest supported version
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          activate-environment: true # creates .venv and puts it on PATH
+      - name: Install
+        run: uv pip install -e . pytest
+      - name: Test (Windows, macOS)
+        if: runner.os != 'Linux'
+        run: python -m pytest -v
+      - name: Test (Linux, under a virtual X display for the keyboard library)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python -m pytest -v
+
+  build-windows:
+    name: Windows installer builds
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Install build tools
+        shell: pwsh
+        run: |
+          uv venv .venv
+          uv pip install --python .venv -e . pyinstaller "velopack==1.2.161"
+          dotnet tool install -g vpk --version 1.2.161
+      - name: Build
+        shell: pwsh
+        run: ./packaging/build_windows.ps1
+      - name: Check no test files were bundled
+        shell: pwsh
+        run: |
+          $tests = Get-ChildItem packaging/dist -Recurse -Filter '*_test.py'
+          if ($tests) { $tests.FullName; throw 'test files bundled' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mdictate-win-Setup
+          path: packaging/releases/mdictate-win-Setup.exe
+          retention-days: 7
