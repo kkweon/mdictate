@@ -30,8 +30,14 @@ SMART_STYLE = 'Add natural punctuation. Drop filler words (like "음", "어", "u
 VERBATIM_STYLE = "Write exactly what was said, including filler words."
 
 
+REQUEST_TIMEOUT_MS = 60_000  # a hung API call must not block the app forever
+
+
 def make_client(settings: Settings) -> genai.Client:
-    return genai.Client(api_key=settings.api_key, http_options={"api_version": "v1beta"})
+    return genai.Client(
+        api_key=settings.api_key,
+        http_options={"api_version": "v1beta", "timeout": REQUEST_TIMEOUT_MS},
+    )
 
 
 class BatchTranscriber:
@@ -98,6 +104,10 @@ class LiveTranscriber:
             input_audio_transcription=tc,
         )
 
+    def close(self) -> None:
+        """Stop the event-loop thread (called when settings replace this transcriber)."""
+        self._loop.call_soon_threadsafe(self._loop.stop)
+
     def start(self) -> None:
         async def make_queue():
             return asyncio.Queue()
@@ -113,8 +123,13 @@ class LiveTranscriber:
         if self._queue is None or self._result is None:
             return ""
         self._loop.call_soon_threadsafe(self._queue.put_nowait, None)
+        result = self._result
         try:
-            return self._result.result(timeout=timeout)
+            return result.result(timeout=timeout)
+        except TimeoutError:
+            # Cancel the session task so no WebSocket is left open in the background.
+            result.cancel()
+            raise
         finally:
             self._queue = None
             self._result = None

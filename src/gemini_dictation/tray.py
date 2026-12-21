@@ -1,4 +1,4 @@
-"""System tray / menu bar icon: shows state (idle, recording, transcribing) and offers Log + Quit."""
+"""System tray / menu bar icon: shows state (idle, recording, transcribing, needs setup) and offers Settings, Log, Quit."""
 
 from __future__ import annotations
 
@@ -12,8 +12,9 @@ COLORS = {
     "idle": (90, 120, 200),  # blue
     "recording": (220, 50, 50),  # red
     "transcribing": (235, 160, 30),  # amber
+    "setup": (128, 128, 128),  # grey: no API key yet
 }
-TITLES = {"idle": "대기 중", "recording": "녹음 중", "transcribing": "받아쓰는 중"}
+TITLES = {"idle": "대기 중", "recording": "녹음 중", "transcribing": "받아쓰는 중", "setup": "API 키 필요 (설정 열기)"}
 
 
 def _icon_image(state: str):
@@ -46,22 +47,24 @@ def _open_file(path: Path) -> None:
 class Tray:
     """Wraps pystray. run() blocks (it must own the main thread on macOS)."""
 
-    def __init__(self, summary: str, log_file: Path, on_quit: Callable[[], None]) -> None:
+    def __init__(self, summary: str, log_file: Path, on_quit: Callable[[], None],
+                 on_settings: Callable[[], None], state: str = "idle") -> None:
         import pystray
 
         self._pystray = pystray
         self._on_quit = on_quit
         self._summary = summary
         self._log_file = log_file
-        self._state = "idle"
+        self._state = state
         menu = pystray.Menu(
             pystray.MenuItem(lambda _item: f"Gemini Dictation · {TITLES[self._state]}", None, enabled=False),
-            pystray.MenuItem(summary, None, enabled=False),
+            pystray.MenuItem(lambda _item: self._summary, None, enabled=False),
             pystray.Menu.SEPARATOR,
+            pystray.MenuItem("설정…", lambda: on_settings(), default=True),  # default = double-click
             pystray.MenuItem("로그 보기", lambda: _open_file(self._log_file)),
             pystray.MenuItem("종료", self._quit),
         )
-        self.icon = pystray.Icon("gemini-dictation", _icon_image("idle"), self._title(), menu)
+        self.icon = pystray.Icon("gemini-dictation", _icon_image(state), self._title(), menu)
 
     def _title(self) -> str:
         return f"Gemini Dictation — {TITLES[self._state]}"
@@ -72,6 +75,13 @@ class Tray:
         self._state = state
         self.icon.icon = _icon_image(state)
         self.icon.title = self._title()
+
+    def set_summary(self, summary: str) -> None:
+        self._summary = summary
+        try:
+            self.icon.update_menu()
+        except Exception:
+            pass
 
     def _quit(self) -> None:
         self._on_quit()

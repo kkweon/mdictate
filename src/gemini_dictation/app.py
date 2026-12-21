@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import __version__
 from .audio import Recorder, beep, duration_seconds, is_silent, wav_to_pcm16k
-from .config import load_settings
+from .config import resolve
 from .hotkey import HotkeyListener
 from .output import type_text
 from .transcriber import LiveTranscriber, make_transcriber
@@ -65,8 +65,9 @@ def _send_control(command: str) -> str | None:
 
 
 class ControlServer:
-    def __init__(self, on_stop) -> None:
+    def __init__(self, on_stop, on_command=None) -> None:
         self._on_stop = on_stop
+        self._on_command = on_command  # reload / pause / resume
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if sys.platform == "win32":
             self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
@@ -82,6 +83,9 @@ class ControlServer:
                 if command == "stop":
                     conn.sendall(b"stopping")
                     self._on_stop()
+                elif command in ("reload", "pause", "resume") and self._on_command:
+                    conn.sendall(b"ok")
+                    self._on_command(command)
                 else:
                     conn.sendall(f"running pid {os.getpid()}".encode())
 
@@ -89,15 +93,28 @@ class ControlServer:
 # Dictation -------------------------------------------------------------------------
 class Dictation:
     def __init__(self, settings) -> None:
-        self.settings = settings
-        self.transcriber = make_transcriber(settings)
-        live = isinstance(self.transcriber, LiveTranscriber)
-        self.recorder = Recorder(on_chunk=self.transcriber.feed if live else None)
         self.hotkey: HotkeyListener | None = None
         self.tray = None
         self._busy = threading.Lock()
         self._recording = False
         self._timer: threading.Timer | None = None
+        self._done = threading.Event()
+        self._build(settings)
+
+    def _build(self, settings) -> None:
+        """(Re)create the parts that depend on settings: transcriber and recorder."""
+        self.settings = settings
+        self.transcriber = make_transcriber(settings) if settings.api_key else None
+        live = isinstance(self.transcriber, LiveTranscriber)
+        self.recorder = Recorder(on_chunk=self.transcriber.feed if live else None)
+
+    def _summary(self) -> str:
+        s = self.settings
+        verb = "누른 채 말하기" if s.trigger == "hold" else "눌러서 시작/끝"
+        return f"{hotkey_label(s.hotkey)} {verb} · {s.model}"
+
+    def _idle_state(self) -> str:
+        return "idle" if self.transcriber else "setup"
 
     def _state(self, state: str) -> None:
         if self.tray is not None:
@@ -106,8 +123,49 @@ class Dictation:
             except Exception:
                 pass
 
+    # Control commands from the settings window ---------------------------------------
+    def on_command(self, command: str) -> None:
+        if command == "pause" and self.hotkey:
+            self.hotkey.pause()
+        elif command == "resume" and self.hotkey:
+            self.hotkey.resume()
+        elif command == "reload":
+            threading.Thread(target=self.reload, daemon=True).start()
+
+    def reload(self) -> None:
+        try:
+            new = resolve(require_key=False)
+        except SystemExit as exc:
+            log(f"settings not applied: {exc}")
+            return
+        # Wait for any recording / transcription in progress to finish first.
+        if not self._busy.acquire(timeout=MAX_SECONDS + 70):
+            log("settings not applied: still busy")
+            return
+        try:
+            old, old_transcriber = self.settings, self.transcriber
+            self._build(new)
+            if hasattr(old_transcriber, "close"):
+                old_transcriber.close()
+            if (new.hotkey, new.trigger) != (old.hotkey, old.trigger) and self.hotkey:
+                self.hotkey.stop()
+                self.hotkey = HotkeyListener(new.hotkey, new.trigger, self.on_start, self.on_stop)
+                self.hotkey.start()
+            if self.tray is not None:
+                self.tray.set_summary(self._summary())
+            self._state(self._idle_state())
+            log(f"settings applied: {new.hotkey} ({new.trigger}), model {new.model}, mode {new.mode}, key from {new.api_key_source or 'nowhere'}")
+        except Exception as exc:
+            log(f"settings not applied: {exc!r}")
+        finally:
+            self._busy.release()
+
     def on_start(self) -> None:
         if self._recording:
+            return
+        if self.transcriber is None:
+            log("no API key yet; opening settings")
+            open_settings()
             return
         if not self._busy.acquire(blocking=False):
             log("still transcribing the last clip; ignored")
@@ -164,10 +222,19 @@ class Dictation:
         except Exception as exc:
             log(f"transcription failed: {exc}")
         finally:
-            self._state("idle")
+            self._state(self._idle_state())
             self._busy.release()
 
     def stop_all(self) -> None:
+        """Shut down; if anything hangs (audio driver, network), force the process out after 5 s."""
+        threading.Thread(target=_force_exit_after, args=(5.0,), daemon=True).start()
+        self._done.set()
+        if self._recording:
+            self._recording = False
+            try:
+                self.recorder.stop()
+            except Exception:
+                pass
         if self.hotkey:
             self.hotkey.stop()
         if self.tray is not None:
@@ -177,20 +244,23 @@ class Dictation:
         s = self.settings
         self.hotkey = HotkeyListener(s.hotkey, s.trigger, self.on_start, self.on_stop)
         try:
-            ControlServer(on_stop=self.stop_all)
+            ControlServer(on_stop=self.stop_all, on_command=self.on_command)
         except OSError:
             log("another copy is already running; exiting")
             return
         self.hotkey.start()
         how = "hold" if s.trigger == "hold" else "press to start/stop"
-        log(f"gemini-dictation {__version__} ready: {s.hotkey} ({how}), model {s.model}, mode {s.mode}")
+        log(f"gemini-dictation {__version__} ready: {s.hotkey} ({how}), model {s.model}, mode {s.mode}, "
+            f"key from {s.api_key_source or 'nowhere'}")
+        if not s.api_key:
+            log("no Gemini API key; opening settings")
+            open_settings()
 
         if s.tray:
             try:
                 from .tray import Tray
 
-                verb = "누른 채 말하기" if s.trigger == "hold" else "눌러서 시작/끝"
-                self.tray = Tray(f"{hotkey_label(s.hotkey)} {verb} · {s.model}", log_path(), self.stop_all)
+                self.tray = Tray(self._summary(), log_path(), self.stop_all, open_settings, self._idle_state())
             except Exception as exc:
                 log(f"tray icon unavailable: {exc}")
                 self.tray = None
@@ -198,12 +268,29 @@ class Dictation:
             if self.tray is not None:
                 self.tray.run()  # blocks until 종료 / --stop (must own the main thread on macOS)
             else:
-                self.hotkey.join()
+                self._done.wait()
         except KeyboardInterrupt:
             pass
         finally:
             self.stop_all()
             log("stopped")
+
+
+def open_settings() -> None:
+    """Open the settings window in its own process (tkinter must own its own main thread)."""
+    if getattr(sys, "frozen", False):  # packaged build: the exe itself takes --settings
+        cmd = [sys.executable, "--settings"]
+    else:
+        cmd = [sys.executable, "-m", "gemini_dictation", "--settings"]
+    import subprocess
+
+    subprocess.Popen(cmd, cwd=Path(__file__).resolve().parents[2])
+
+
+def _force_exit_after(seconds: float) -> None:
+    time.sleep(seconds)
+    log("shutdown took too long; forcing exit")
+    os._exit(0)
 
 
 def hotkey_label(spec: str) -> str:
@@ -247,6 +334,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--uninstall-autostart", action="store_true", help="stop starting at login")
     parser.add_argument("--stop", action="store_true", help="stop the running copy")
     parser.add_argument("--status", action="store_true", help="show whether a copy is running")
+    parser.add_argument("--settings", action="store_true", help="open the settings window")
     args = parser.parse_args(argv)
 
     if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
@@ -258,6 +346,11 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.stop:
         print(_send_control("stop") or "not running")
+        return
+    if args.settings:
+        from .settings_ui import main as settings_main
+
+        settings_main(_send_control)
         return
     if args.install_autostart or args.uninstall_autostart:
         from . import autostart
@@ -276,7 +369,9 @@ def main(argv: list[str] | None = None) -> None:
     if not args.file:
         _open_log_if_windowless()
     try:
-        settings = load_settings(args.env_file)
+        # The background app may start without a key (it then opens the settings window);
+        # the one-shot --file test needs one.
+        settings = resolve(require_key=bool(args.file), env_file=args.env_file)
     except SystemExit as exc:
         log(f"cannot start: {exc}")
         raise

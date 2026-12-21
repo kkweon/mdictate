@@ -17,6 +17,7 @@ from typing import Callable
 from pynput import keyboard
 
 Callback = Callable[[], None]
+HOOK_REFRESH_SECONDS = 600
 
 if sys.platform == "win32":
     DEFAULT_HOTKEY = "<cmd>+h"  # Win+H: replaces Windows' built-in dictation
@@ -60,6 +61,7 @@ class HotkeyListener:
         self._mods, self._main = parse_hotkey(spec)
         self._combo_down = False
         self._recording = False
+        self._paused = False
         self._backend = None
 
     def _worker(self) -> None:
@@ -98,21 +100,125 @@ class HotkeyListener:
         """True while any hotkey key is still physically held (paste must wait)."""
         return self._backend.any_down() if self._backend else False
 
-    def start(self) -> None:
+    def _make_backend(self):
         if sys.platform == "win32":
-            self._backend = _WindowsHook(self._mods, self._main, self._combo_pressed, self._combo_released)
-        elif sys.platform.startswith("linux") and os.environ.get("WAYLAND_DISPLAY"):
-            self._backend = _EvdevListener(self._mods, self._main, self._combo_pressed, self._combo_released)
-        else:
-            self._backend = _PynputListener(self._mods, self._main, self._combo_pressed, self._combo_released)
+            return _WindowsHook(self._mods, self._main, self._combo_pressed, self._combo_released)
+        if sys.platform.startswith("linux") and os.environ.get("WAYLAND_DISPLAY"):
+            return _EvdevListener(self._mods, self._main, self._combo_pressed, self._combo_released)
+        return _PynputListener(self._mods, self._main, self._combo_pressed, self._combo_released)
+
+    def pause(self) -> None:
+        """Release the hotkey (e.g. while the settings window records a new one)."""
+        if not self._paused and self._backend:
+            self._paused = True
+            self._backend.stop()
+
+    def resume(self) -> None:
+        if self._paused:
+            self._backend = self._make_backend()
+            self._backend.start()
+            self._paused = False
+
+    def start(self) -> None:
+        self._stopped = threading.Event()
+        self._paused = False
+        self._backend = self._make_backend()
         self._backend.start()
+        if sys.platform == "win32":
+            threading.Thread(target=self._refresh_loop, daemon=True).start()
+
+    def _refresh_loop(self) -> None:
+        """Windows may silently unhook a low-level keyboard hook (slow callback, heavy load,
+        sleep/resume). Re-install it every few minutes while idle so the hotkey never stays dead."""
+        while not self._stopped.wait(HOOK_REFRESH_SECONDS):
+            if self._paused or self._recording or self._combo_down or self.modifiers_down():
+                continue
+            old, new = self._backend, self._make_backend()
+            new.start()
+            self._backend = new
+            old.stop()
 
     def join(self) -> None:
-        self._backend.join()
+        self._stopped.wait()
 
     def stop(self) -> None:
+        if hasattr(self, "_stopped"):
+            self._stopped.set()
         if self._backend:
             self._backend.stop()
+
+
+def key_to_spec(key, vk: int | None = None) -> str | None:
+    """pynput key -> hotkey-string part ('h', '<space>', '<f9>'); None for modifiers."""
+    if _modifier_name(key):
+        return None
+    if isinstance(key, keyboard.Key):
+        return f"<{key.name}>"
+    # With Ctrl held, char is a control character; prefer the virtual-key code for A-Z / 0-9.
+    code = vk if vk is not None else getattr(key, "vk", None)
+    if code is not None and (0x30 <= code <= 0x39 or 0x41 <= code <= 0x5A) and sys.platform == "win32":
+        return chr(code).lower()
+    if getattr(key, "char", None) and key.char.isprintable():
+        return key.char.lower()
+    return f"<{code}>" if code is not None else None
+
+
+def capture_hotkey(timeout: float = 15.0) -> str | None:
+    """Wait for the user to press a key combination; return it as a hotkey string.
+
+    On Windows the final key is swallowed, so pressing Win+H here does not open anything.
+    """
+    held: list[str] = []
+    result: list[str] = []
+    done = threading.Event()
+    order = ["ctrl", "alt", "shift", "cmd"]
+
+    def finish(main_part: str) -> None:
+        mods = [m for m in order if m in held]
+        result.append("+".join([f"<{m}>" for m in mods] + [main_part]))
+        done.set()
+
+    def on_press(key):
+        if done.is_set():
+            return False
+        if (m := _modifier_name(key)) is not None:
+            if m not in held:
+                held.append(m)
+            return None
+        part = key_to_spec(key)
+        if part:
+            finish(part)
+            return False
+        return None
+
+    def on_release(key):
+        if (m := _modifier_name(key)) is not None and m in held:
+            held.remove(m)
+
+    kwargs = {}
+    if sys.platform == "win32":
+        listener_ref: list = []
+
+        def win_filter(msg, data):
+            if done.is_set() or data.vkCode in set().union(*_WIN_MOD_VKS.values()):
+                return True
+            if msg in (0x0100, 0x0104) and held:
+                part = key_to_spec(keyboard.KeyCode.from_vk(data.vkCode), vk=data.vkCode)
+                if part:
+                    if {"cmd", "alt"} & set(held):
+                        _tap_mask_key()  # keep Start menu / menu bar from opening on release
+                    finish(part)
+                    listener_ref[0].suppress_event()
+            return True
+
+        kwargs["win32_event_filter"] = win_filter
+    listener = keyboard.Listener(on_press=on_press, on_release=on_release, **kwargs)
+    if sys.platform == "win32":
+        listener_ref.append(listener)
+    listener.start()
+    done.wait(timeout)
+    listener.stop()
+    return result[0] if result else None
 
 
 # Windows ----------------------------------------------------------------------
@@ -124,6 +230,13 @@ _WIN_MOD_VKS = {
 }
 _LLKHF_INJECTED = 0x10
 _MASK_VK = 0xE8  # unassigned VK; tapping it stops Win/Alt release from opening Start/menu bar
+
+
+def _tap_mask_key() -> None:
+    import ctypes
+
+    ctypes.windll.user32.keybd_event(_MASK_VK, 0, 0, 0)
+    ctypes.windll.user32.keybd_event(_MASK_VK, 0, 2, 0)
 
 
 def _win_vk(key) -> int:
@@ -154,10 +267,7 @@ class _WindowsHook:
         return bool(self._down & wanted)
 
     def _mask(self) -> None:
-        import ctypes
-
-        ctypes.windll.user32.keybd_event(_MASK_VK, 0, 0, 0)
-        ctypes.windll.user32.keybd_event(_MASK_VK, 0, 2, 0)
+        _tap_mask_key()
 
     def _filter(self, msg, data):
         if data.flags & _LLKHF_INJECTED:

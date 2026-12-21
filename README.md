@@ -52,7 +52,19 @@ gemini-dictation --uninstall-autostart   # 자동 실행 해제
 - macOS·Linux의 자동 실행은 셸 환경변수를 물려받지 않습니다. API 키를 `.env`에 넣어 두세요.
 - 녹음이 5분을 넘으면 저절로 끝납니다.
 
-## 설정 (`.env` 또는 환경변수)
+## 설정 창
+
+트레이 아이콘을 더블클릭하거나 메뉴의 **설정…**을 누르면 열립니다. 터미널에서는 `python -m gemini_dictation --settings`.
+
+- API 키, 단축키(직접 눌러서 지정), 누르는 방식, 모델, 정리 방식, 언어, 용어, 알림음, 자동 실행을 바꿉니다.
+- 저장하면 실행 중인 앱에 바로 적용됩니다. 다시 켤 필요가 없습니다.
+- API 키는 운영체제 비밀번호 저장소에 들어갑니다 (Windows 자격 증명 관리자, macOS 키체인, Linux Secret Service). 파일에 평문으로 남지 않습니다.
+- 나머지 값은 `%APPDATA%\gemini-dictation\settings.json` (macOS `~/Library/Application Support/gemini-dictation/`, Linux `~/.config/gemini-dictation/`).
+- API 키가 하나도 없으면 앱이 켜질 때 설정 창을 엽니다. 트레이 아이콘은 회색입니다.
+
+**값을 고르는 순서**: 설정 창에 저장한 값 → 환경변수 → `.env` → 기본값. 설정 창에서 기본값과 같은 값은 저장하지 않으므로, 손대지 않은 항목은 계속 환경변수·`.env`를 따릅니다.
+
+## 설정 (`.env` 또는 환경변수, 기본값으로 쓰임)
 
 | 이름 | 기본값 | 뜻 |
 |---|---|---|
@@ -64,7 +76,7 @@ gemini-dictation --uninstall-autostart   # 자동 실행 해제
 | `DICTATION_HOTKEY` | 위 표 | pynput 형식. `<cmd>`는 Windows 키 / Command 키 |
 | `DICTATION_TRIGGER` | `hold` | `hold`: 누르는 동안 녹음. `toggle`: 한 번 눌러 시작, 다시 눌러 끝 |
 | `DICTATION_BEEP` | `1` | 녹음 시작·끝 알림음 |
-| `DICTATION_TRAY` | `1` | 트레이 아이콘 (파랑 대기, 빨강 녹음 중, 주황 받아쓰는 중; 메뉴: 로그 보기, 종료) |
+| `DICTATION_TRAY` | `1` | 트레이 아이콘 (파랑 대기, 빨강 녹음 중, 주황 받아쓰는 중, 회색 키 없음; 메뉴: 설정, 로그 보기, 종료) |
 
 진짜 환경변수가 `.env`보다 우선합니다.
 

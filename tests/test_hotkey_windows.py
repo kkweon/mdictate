@@ -70,6 +70,45 @@ def test_plain_h_and_other_win_combos_pass(monkeypatch):
     assert events == []
 
 
+def test_hook_is_refreshed_while_idle_and_join_survives(monkeypatch):
+    """The Windows hook is re-installed periodically; join() keeps waiting across refreshes."""
+    import threading
+    import time
+
+    from gemini_dictation import hotkey
+
+    made = []
+
+    class FakeBackend:
+        def __init__(self, *a):
+            self.stopped = False
+            made.append(self)
+
+        def start(self):
+            pass
+
+        def stop(self):
+            self.stopped = True
+
+        def any_down(self):
+            return False
+
+    monkeypatch.setattr(hotkey, "HOOK_REFRESH_SECONDS", 0.05)
+    monkeypatch.setattr(hotkey, "_WindowsHook", FakeBackend)
+    listener = hotkey.HotkeyListener("<cmd>+h", "hold", lambda: None, lambda: None)
+    listener.start()
+    joiner = threading.Thread(target=listener.join, daemon=True)
+    joiner.start()
+    time.sleep(0.3)
+    assert len(made) >= 3
+    assert all(b.stopped for b in made[:-1]) and not made[-1].stopped
+    assert joiner.is_alive()  # refresh must not end the app
+    listener.stop()
+    joiner.join(1)
+    assert not joiner.is_alive()
+    assert made[-1].stopped
+
+
 def _drain(listener):
     import time
 

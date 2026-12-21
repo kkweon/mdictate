@@ -142,6 +142,14 @@ def _uninstall_linux() -> str:
 
 
 # Public ------------------------------------------------------------------------
+def is_installed() -> bool:
+    if sys.platform == "win32":
+        return _startup_shortcut().exists()
+    if sys.platform == "darwin":
+        return _plist_path().exists()
+    return _unit_path().exists()
+
+
 def install(start_now: bool = True) -> str:
     """Register start-at-login. On macOS and Linux this also starts it now."""
     if sys.platform == "win32":
