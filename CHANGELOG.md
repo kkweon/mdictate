@@ -1,6 +1,30 @@
 # CHANGELOG
 
 
+## v0.4.0 (2026-12-21)
+
+### Continuous Integration
+
+- **release**: Keep line breaks in the release notes after the install steps
+  ([`5b2fe8a`](https://github.com/kkweon/mdictate/commit/5b2fe8ac45a22bfee4facc801a9621b87f98da25))
+
+### Documentation
+
+- **readme**: Add screenshots and a one-step Windows install section
+  ([`8630f34`](https://github.com/kkweon/mdictate/commit/8630f346b7468da1559508349c0259695abd44d0))
+
+- **readme**: Rename badge screenshots so cached Korean copies are not shown
+  ([`7a8c286`](https://github.com/kkweon/mdictate/commit/7a8c286018a4a95dec885e994eef518131be642a))
+
+- **readme**: Write the README in English with English screenshots
+  ([`8a35397`](https://github.com/kkweon/mdictate/commit/8a35397600f35570342859cd028ea647db9a48c4))
+
+### Features
+
+- **i18n**: Add Chinese (Simplified) screens
+  ([`9bdb275`](https://github.com/kkweon/mdictate/commit/9bdb275730de1b1c245ced856610d028336e6822))
+
+
 ## v0.3.0 (2026-12-21)
 
 ### Features
