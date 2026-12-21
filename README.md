@@ -3,6 +3,25 @@
 단축키를 한 번 누르고 말한 뒤 다시 누르면, Gemini가 받아쓴 글을 지금 커서가 있는 앱에 붙여 넣습니다.
 Windows · macOS · Linux에서 돌아가고, 한국어와 영어를 섞어 말해도 됩니다.
 
+*Press a hotkey, speak, press it again: Gemini transcribes your voice and types it where your cursor is.
+Korean and English (mixed is fine), Windows · macOS · Linux. The app's screens follow your OS language.*
+
+| 듣는 중 (말하는 동안) | 받아쓰는 중 (Gemini가 처리하는 동안) |
+|---|---|
+| ![듣는 중: 빨간 점과 소리 크기 막대](docs/images/badge_recording.png) | ![받아쓰는 중: 도는 표시](docs/images/badge_transcribing.png) |
+
+커서 옆에 작은 표시가 떠서, 지금 듣는 중인지 받아쓰는 중인지 알 수 있습니다. 표시는 클릭을 가로채지 않고, 쓰던 창의 포커스도 뺏지 않습니다.
+
+## 설치 (Windows, 그냥 쓰기)
+
+1. [**mdictate-win-Setup.exe 받기**](https://github.com/kkweon/mdictate/releases/latest/download/mdictate-win-Setup.exe) (최신 릴리스)
+2. 더블클릭합니다. 관리자 권한은 필요 없습니다.
+3. "Windows의 PC 보호" 창이 뜨면 **추가 정보** → **실행**을 누릅니다 (서명하지 않은 앱이라 뜹니다).
+4. 설정 창의 **새 키** 칸에 [Gemini API 키](https://aistudio.google.com/apikey)를 붙여 넣고 **저장**을 누릅니다.
+5. **Win + H**를 누르고 말한 뒤, 다시 누릅니다.
+
+새 버전은 백그라운드에서 받아 두고, 다음에 켤 때(또는 설정 창의 업데이트 버튼으로) 설치됩니다.
+
 ## 작동 방식
 
 1. 단축키를 한 번 누르면 마이크 녹음을 시작합니다 (16 kHz 모노). 설정에서 "누르는 동안 녹음"으로 바꿀 수 있습니다.
@@ -14,7 +33,7 @@ Windows · macOS · Linux에서 돌아가고, 한국어와 영어를 섞어 말�
 | Windows | `Win + H` (Windows 자체 받아쓰기 대신 이 앱이 받습니다) |
 | macOS, Linux | `Ctrl + Alt + Space` |
 
-## 설치와 실행
+## 소스에서 실행 (개발용)
 
 ```bash
 uv venv .venv
@@ -55,6 +74,16 @@ mdictate --uninstall-autostart   # 자동 실행 해제
 ## 설정 창
 
 트레이 아이콘을 더블클릭하거나 메뉴의 **설정…**을 누르면 열립니다. 터미널에서는 `python -m mdictate --settings`.
+
+![설정 창 (한국어, 밝은 테마)](docs/images/settings-ko.png)
+
+<details><summary>영어 · 어두운 테마 / 변경 내역 창</summary>
+
+![Settings window (English, dark)](docs/images/settings-en-dark.png)
+
+![변경 내역 창](docs/images/whats-new.png)
+
+</details>
 
 - 두 칸으로 나뉩니다. 왼쪽은 받아쓰기(단축키, 누르는 방식, 모델, 정리 방식)와 인식 정확도(언어, 용어), 오른쪽은 API 키, 일반(화면 언어, 커서 옆 표시, 알림음, 자동 실행, 트레이 아이콘), 업데이트입니다.
 - Windows 11 모양(sv-ttk)이고, 운영체제가 어두운 테마면 어둡게 나옵니다.
